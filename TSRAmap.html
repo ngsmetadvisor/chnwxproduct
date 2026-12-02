@@ -5433,8 +5433,11 @@ function showTrackBlockedMsg(){
     document.body.appendChild(el);
   }
   el.textContent='Storm tracking can’t use Precip Type radar. Switch the radar type to Rain, Snow or RainViewer.';
-  el.style.top=(document.getElementById('radar-panel').getBoundingClientRect().bottom+8)+'px';
   el.style.display='block';
+  // The radar panel can sit at the bottom of the screen (mobile), so put the message below it
+  // only if it fits there, otherwise above it.
+  const pr=document.getElementById('radar-panel').getBoundingClientRect(), h=el.offsetHeight;
+  el.style.top=((pr.bottom+8+h<window.innerHeight-8)?pr.bottom+8:Math.max(8,pr.top-h-8))+'px';
   clearTimeout(_trackMsgTimer); _trackMsgTimer=setTimeout(()=>{el.style.display='none';},5000);
 }
 document.getElementById('radar-panel').addEventListener('click',e=>{
