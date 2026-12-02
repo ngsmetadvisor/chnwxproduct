@@ -7367,7 +7367,7 @@ fetch('https://raw.githubusercontent.com/ngsmetadvisor/chnwxproduct/refs/heads/m
     });
   }).catch(e=>console.warn('[stationIPs]',e));
 
-fetch('https://raw.githubusercontent.com/ngsmetadvisor/SfcMap/refs/heads/main/stations.csv')
+fetch('https://raw.githubusercontent.com/ngsmetadvisor/chnwxproduct/refs/heads/main/stations.csv')
   .then(r => r.text())
   .then(text => {
     text.trim().split('\n').slice(1).forEach(line => {

@@ -1857,7 +1857,7 @@ let popupChartInstance = null;
 // ========================
 // LOAD STATIONS
 // ========================
-fetch("http://orangecore.net/met/wxchart/stations.csv")
+fetch("https://raw.githubusercontent.com/ngsmetadvisor/chnwxproduct/refs/heads/main/stations.csv")
 .then(r=>r.text())
 .then(t=>{
 t.trim().split("\n").slice(1).forEach(l=>{

@@ -33,7 +33,7 @@ const FILES = [
   'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_1_states_provinces_lines.geojson',
   'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_rivers_lake_centerlines.geojson',
   'https://raw.githubusercontent.com/ngsmetadvisor/SfcMap/refs/heads/main/Alberta_Fire_Weather_Forecast_Zones.kml',
-  'https://raw.githubusercontent.com/ngsmetadvisor/SfcMap/refs/heads/main/stations.csv',
+  'https://raw.githubusercontent.com/ngsmetadvisor/chnwxproduct/refs/heads/main/stations.csv',
   'https://raw.githubusercontent.com/ngsmetadvisor/chnwxproduct/refs/heads/main/stationIP.csv'
 ];
 
