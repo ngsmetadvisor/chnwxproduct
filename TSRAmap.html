@@ -445,7 +445,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
     <span class="combo-sep">|</span>
 <span id="combo-alert-btn" class="combo-seg" style="border:0.5px solid rgba(255,255,255,0.15);border-radius:8px;"><span id="combo-alert-icon">🚨</span> <span id="combo-warn-count" style="color:#ff5555;">0</span> <span id="combo-watch-count" style="color:#ffdd00;">0</span></span>
     <span class="combo-sep">|</span>
-    <span id="combo-fire-btn" class="combo-seg" title="Active Alberta wildfires - tap to show / hide them on the map">🔥 <span id="combo-fire-count" style="color:#ff8c1a;">–</span></span>
+    <span id="combo-fire-btn" class="combo-seg" title="Active Alberta wildfires: Out of Control / Being Held / Under Control - tap to show / hide them on the map">🔥 <span id="combo-fire-count" style="color:#ff8c1a;">–</span></span>
   </div>
 
   <!-- Radar panel -->
@@ -697,9 +697,10 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
           <span id="ab-alerts-watch-num" style="font-size:20px;font-weight:700;color:#ffdd00;line-height:1;">0</span>
           <span style="font-size:12px;color:#888;">watches</span>
         </span>
-        <span style="display:flex;align-items:baseline;gap:3px;" title="Active Alberta wildfires (Alberta Wildfire status map)">
+        <span style="display:flex;align-items:baseline;gap:3px;" title="Active Alberta wildfires (Alberta Wildfire status map): Out of Control / Being Held / Under Control">
           <span id="ab-alerts-fire-num" style="font-size:20px;font-weight:700;color:#ff8c1a;line-height:1;">–</span>
           <span style="font-size:12px;color:#888;">fires</span>
+          <span id="ab-alerts-fire-split" style="font-size:12px;margin-left:3px;"></span>
         </span>
       </span>
       <span style="font-size:11px;color:#888;">zones</span>
@@ -8391,14 +8392,14 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
   map.createPane('fires'); map.getPane('fires').style.zIndex=668; // above stations / airports and the lightning panes
   window._fireMarkers=[];
   const layer=L.layerGroup();
-  let on=false, busy=false, loadedAt=0, timer=null, lastCount=0;
+  let on=false, busy=false, loadedAt=0, timer=null, lastCount=0, lastSplit=null;
   const btn=document.getElementById('fires-btn');
   // top-bar button (🔥): lit (active) while shown; its text (wide screens) and tooltip carry the count
   function setBtn(t){ if(!btn) return; btn.classList.toggle('active',on); const tx=document.getElementById('fires-btn-text'); if(tx) tx.textContent=' '+t; btn.title='Active Alberta wildfires - '+(on?t+' (tap to hide)':'hidden (tap to show)'); }
   async function load(){
     if(!on||busy) return; busy=true; setBtn('Fires …');
     try{
-      const items=[], newMarkers=[]; let errs=0, count=0;
+      const items=[], newMarkers=[]; let errs=0, count=0; const split={oc:0,bh:0,uc:0,other:0};
       for(const src of SOURCES){
         let feats=[]; try{ feats=await query(src.svc,src.layer); }catch(e){ errs++; continue; }
         feats.forEach(f=>{
@@ -8417,6 +8418,7 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
           m.on('click',()=>{ try{ _markerClickHandledAt=Date.now(); }catch(e){} });
           newMarkers.push(m);
           items.push(m); count++;
+          split[st.label==='Out of Control'?'oc':st.label==='Being Held'?'bh':st.label==='Under Control'?'uc':'other']++;
         });
         for(const lid of await polyLayers(src.svc)){
           let polys=[]; if(lid===src.layer) polys=feats; else try{ polys=await query(src.svc,lid); }catch(e){ continue; }
@@ -8427,7 +8429,7 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
       }
       if(errs===SOURCES.length){ setBtn('Fires ✕'); return; } // nothing reachable: keep what is shown
       layer.clearLayers(); items.forEach(i=>layer.addLayer(i)); window._fireMarkers=newMarkers;
-      loadedAt=Date.now(); lastCount=count; setBtn('Fires ('+count+')'); showFireCount(count);
+      loadedAt=Date.now(); lastCount=count; lastSplit=split; setBtn('Fires ('+count+')'); showFireCount(count);
     } finally { busy=false; }
   }
   function setOn(v){
@@ -8436,8 +8438,14 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
     else { map.removeLayer(layer); clearInterval(timer); timer=null; setBtn('Fires'); }
   }
   // fire count also in the AB Warnings/Watches box and the mobile top bar (dimmed while the fires are hidden)
+  // total + Out of Control (red) / Being Held (yellow) / Under Control (green); other statuses (municipal etc.) only in the total
   function showFireCount(n){
-    [['ab-alerts-fire-num'],['combo-fire-count']].forEach(([id])=>{ const el=document.getElementById(id); if(!el) return; el.textContent=(n==null?'–':n); el.style.opacity=on?'1':'0.45'; });
+    const sp=lastSplit, OC='#e8231a', BH='#f5d90a', UC='#3cc43c';
+    const tot=document.getElementById('ab-alerts-fire-num'); if(tot){ tot.textContent=(n==null?'–':n); tot.style.opacity=on?'1':'0.45'; }
+    const box=document.getElementById('ab-alerts-fire-split');
+    if(box){ box.style.opacity=on?'1':'0.45'; box.innerHTML=(n==null||!sp)?'':'(<span style="color:'+OC+';font-weight:700;" title="Out of Control">'+sp.oc+' OC</span> · <span style="color:'+BH+';font-weight:700;" title="Being Held">'+sp.bh+' BH</span> · <span style="color:'+UC+';font-weight:700;" title="Under Control">'+sp.uc+' UC</span>'+(sp.other?' · <span style="color:#aaa;" title="Other / municipal / mutual aid status">'+sp.other+' other</span>':'')+')'; }
+    const cb=document.getElementById('combo-fire-count');
+    if(cb){ cb.style.opacity=on?'1':'0.45'; cb.innerHTML=(n==null||!sp)?'–':'<span style="color:'+OC+';">'+sp.oc+'</span>/<span style="color:'+BH+';">'+sp.bh+'</span>/<span style="color:'+UC+';">'+sp.uc+'</span>'; }
   }
   if(btn) btn.addEventListener('click',()=>{ setOn(!on); showFireCount(lastCount||null); });
   const comboFire=document.getElementById('combo-fire-btn');
