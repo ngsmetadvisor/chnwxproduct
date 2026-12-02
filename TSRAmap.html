@@ -720,7 +720,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 <select id="stationSelect"><option value="">Find Station</option></select>
         <select id="zoneZoomSelect"><option value="">Zoom to Zone</option><option value="AB">AB (all zones)</option><option value="__export_png">Export AB png</option></select>
 <a id="live-wx-btn" href="https://ngsmetadvisor.github.io/chnwxproduct/callingthestations.html" target="_blank" rel="noopener" title="Live weather - calling the stations (all the OP addresses)" style="flex-shrink:0;background:rgba(8,8,18,0.9);border:0.5px solid rgba(255,140,0,0.6);color:#ff8c00;font-size:12px;font-weight:700;border-radius:6px;padding:4px 8px;font-family:monospace;text-decoration:none;white-space:nowrap;">Live Wx</a>
-<button id="mode-toggle-btn" class="mode-btn active" title="Tap to switch to Driving mode"><span class="mode-icon">🌍</span><span class="mode-text"> Default</span></button>
+<button id="mode-toggle-btn" class="mode-btn active" aria-label="Tap to switch to Driving mode"><span class="mode-icon">🌍</span><span class="mode-text"> Default</span></button>
       </div>
 <div class="legend">
       <div class="leg-item"><div class="leg-dot" style="background:#ffffff;box-shadow:0 0 4px #fff;"></div> New</div>
@@ -5394,17 +5394,18 @@ const isSfc=radarTypeVal==='Radar_1km_SfcPrecipType'; // storm tracking now supp
   if(isSfc){
     clearRadarMaxMarkers();
     radarMaxPending=false;
-    if(maxBtn){ maxBtn.disabled=true; maxBtn.style.opacity='0.35'; maxBtn.style.cursor='not-allowed'; maxBtn.title='Storm tracking unavailable for Precip Type'; }
-    if(settingsBtn){ settingsBtn.disabled=true; settingsBtn.style.opacity='0.35'; settingsBtn.style.cursor='not-allowed'; }
-    if(recalcBtn){ recalcBtn.disabled=true; recalcBtn.style.opacity='0.35'; recalcBtn.style.cursor='not-allowed'; }
-    if(addViewBtn){ addViewBtn.disabled=true; addViewBtn.style.opacity='0.35'; addViewBtn.style.cursor='not-allowed'; }
+    // Dimmed but NOT natively disabled, so a tap still fires and the capture handler below can explain why.
+    if(maxBtn){ maxBtn.setAttribute('aria-disabled','true'); maxBtn.style.opacity='0.35'; maxBtn.style.cursor='not-allowed'; maxBtn.title='Storm tracking unavailable for Precip Type'; }
+    if(settingsBtn){ settingsBtn.setAttribute('aria-disabled','true'); settingsBtn.style.opacity='0.35'; settingsBtn.style.cursor='not-allowed'; }
+    if(recalcBtn){ recalcBtn.setAttribute('aria-disabled','true'); recalcBtn.style.opacity='0.35'; recalcBtn.style.cursor='not-allowed'; }
+    if(addViewBtn){ addViewBtn.setAttribute('aria-disabled','true'); addViewBtn.style.opacity='0.35'; addViewBtn.style.cursor='not-allowed'; }
     const panel=document.getElementById('radar-max-settings-panel');
     if(panel) panel.style.display='none';
   } else {
-    if(maxBtn){ maxBtn.disabled=false; maxBtn.style.cursor='pointer'; maxBtn.title='Track storm maxima across frames and mark with ✕'; }
-    if(settingsBtn){ settingsBtn.disabled=false; settingsBtn.style.opacity=''; settingsBtn.style.cursor='pointer'; }
-    if(recalcBtn){ recalcBtn.disabled=false; recalcBtn.style.opacity=''; recalcBtn.style.cursor='pointer'; }
-    if(addViewBtn){ addViewBtn.disabled=false; addViewBtn.style.opacity=''; addViewBtn.style.cursor='pointer'; }
+    if(maxBtn){ maxBtn.removeAttribute('aria-disabled'); maxBtn.style.opacity=''; maxBtn.style.cursor='pointer'; maxBtn.title='Track storm maxima across frames and mark with ✕'; }
+    if(settingsBtn){ settingsBtn.removeAttribute('aria-disabled'); settingsBtn.style.opacity=''; settingsBtn.style.cursor='pointer'; }
+    if(recalcBtn){ recalcBtn.removeAttribute('aria-disabled'); recalcBtn.style.opacity=''; recalcBtn.style.cursor='pointer'; }
+    if(addViewBtn){ addViewBtn.removeAttribute('aria-disabled'); addViewBtn.style.opacity=''; addViewBtn.style.cursor='pointer'; }
   }
 }
 document.getElementById('radar-type').addEventListener('change',()=>{
@@ -5419,6 +5420,27 @@ function syncRadarTypeUI(){
   updateRadarMaxIntensitySwatch(radarMaxIntensityIdx);
   updateLegendVisibility();
 }
+// Precip Type can't be used for storm tracking. Its four buttons stay tappable (dimmed, not
+// natively disabled) so a tap explains why; the capture listener runs before their own handlers.
+function isTrackingBlocked(){ return getRadarType()==='Radar_1km_SfcPrecipType'; }
+let _trackMsgTimer=null;
+function showTrackBlockedMsg(){
+  let el=document.getElementById('track-blocked-msg');
+  if(!el){
+    el=document.createElement('div'); el.id='track-blocked-msg';
+    el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:3000;max-width:min(320px,90vw);background:rgba(8,8,18,0.97);border:0.5px solid rgba(255,255,255,0.25);border-radius:12px;padding:10px 14px;color:#fff;font:12px monospace;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.7);';
+    el.addEventListener('click',()=>{el.style.display='none';});
+    document.body.appendChild(el);
+  }
+  el.textContent='Storm tracking can’t use Precip Type radar. Switch the radar type to Rain, Snow or RainViewer.';
+  el.style.top=(document.getElementById('radar-panel').getBoundingClientRect().bottom+8)+'px';
+  el.style.display='block';
+  clearTimeout(_trackMsgTimer); _trackMsgTimer=setTimeout(()=>{el.style.display='none';},5000);
+}
+document.getElementById('radar-panel').addEventListener('click',e=>{
+  if(!isTrackingBlocked()||!e.target.closest('#radar-max-toggle,#radar-max-addview-btn,#radar-max-recalc-btn,#radar-max-settings-btn')) return;
+  e.stopPropagation(); e.preventDefault(); showTrackBlockedMsg();
+},true);
 // Auto: re-check every time the map stops moving; rebuild only if the resolved source changed.
 map.on('moveend',()=>{
   if(!radarVisible||radarMaxBusy||document.getElementById('radar-type').value!=='AUTO') return;
@@ -7519,7 +7541,7 @@ function updateModeToggleBtnUI(){
   btn.innerHTML = drivingMode
     ? '<span class="mode-icon">🚗</span><span class="mode-text"> Driving</span>'
     : '<span class="mode-icon">🌍</span><span class="mode-text"> Default</span>';
-  btn.title = drivingMode ? 'Tap to switch to Default mode' : 'Tap to switch to Driving mode';
+  btn.setAttribute('aria-label', drivingMode ? 'Tap to switch to Default mode' : 'Tap to switch to Driving mode'); // hover/long-press info box replaces the native title tooltip
 }
 function setDrivingMode(on){
   drivingMode=on;
@@ -7543,7 +7565,53 @@ airportStormPanelEnabled = (_drivingModePrevAirportPanelEnabled!==null)
   }
   updateDrivingModeFlash();
 }
+// Info box explaining Default vs Driving — mouse hover on desktop, long-press on touch.
+function hideModeInfoBox(){
+  const el=document.getElementById('mode-info-box'); if(el) el.style.display='none';
+}
+function showModeInfoBox(){
+  const btn=document.getElementById('mode-toggle-btn'); if(!btn) return;
+  let el=document.getElementById('mode-info-box');
+  if(!el){
+    el=document.createElement('div'); el.id='mode-info-box';
+    el.style.cssText='position:fixed;z-index:3000;width:min(300px,90vw);box-sizing:border-box;background:rgba(8,8,18,0.97);border:0.5px solid rgba(255,255,255,0.25);border-radius:12px;padding:10px 12px;color:#ddd;font:11px/1.45 monospace;box-shadow:0 4px 20px rgba(0,0,0,0.7);pointer-events:none;';
+    el.innerHTML=
+      '<div style="color:#00ff96;font-weight:700;margin-bottom:2px;">🌍 Default</div>'+
+      '<div>Your position is treated as fixed at your GPS fix, so closest approach depends only on how the storm moves. Airport “in storm path” panel and AB Warnings/Watches list work normally.</div>'+
+      '<div style="color:#ff8c00;font-weight:700;margin:8px 0 2px;">🚗 Driving</div>'+
+      '<div>• Your own GPS heading and speed are projected forward, so closest approach reflects you driving toward or away from a storm; the storm box adds your speed and direction.<br>'+
+      '• Larger projection labels.<br>'+
+      '• Starts tracking at your location when switched on.<br>'+
+      '• Airport panel is turned off and the AB Warnings/Watches list stays collapsed.</div>'+
+      '<div style="color:#888;margin-top:8px;">Tap the button to switch.</div>';
+    document.body.appendChild(el);
+  }
+  el.style.display='block';
+  const r=btn.getBoundingClientRect(), h=el.offsetHeight, w=el.offsetWidth;
+  const top=(r.bottom+8+h<window.innerHeight)?r.bottom+8:Math.max(8,r.top-h-8);
+  el.style.top=top+'px';
+  el.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,window.innerWidth-w-8))+'px';
+}
+(function initModeInfoBox(){
+  const btn=document.getElementById('mode-toggle-btn'); if(!btn) return;
+  let pressTimer=null, longPressed=false, lastTouch=0, hideTimer=null;
+  btn.addEventListener('mouseenter',()=>{ if(Date.now()-lastTouch<1000) return; showModeInfoBox(); }); // ignore touch-emulated mouse events
+  btn.addEventListener('mouseleave',hideModeInfoBox);
+  btn.addEventListener('touchstart',()=>{
+    lastTouch=Date.now(); longPressed=false; clearTimeout(pressTimer);
+    pressTimer=setTimeout(()=>{ longPressed=true; showModeInfoBox(); clearTimeout(hideTimer); hideTimer=setTimeout(hideModeInfoBox,8000); },500);
+  },{passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(t=>btn.addEventListener(t,()=>{ lastTouch=Date.now(); clearTimeout(pressTimer); },{passive:true}));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  // A long press must not also toggle the mode — swallow the click that follows it
+  // (document-level capture, so it runs before the button's own click handler).
+  document.addEventListener('click',e=>{
+    if(longPressed && e.target.closest('#mode-toggle-btn')){ e.stopImmediatePropagation(); e.preventDefault(); longPressed=false; }
+  },true);
+  document.addEventListener('touchstart',e=>{ if(!e.target.closest('#mode-toggle-btn')) hideModeInfoBox(); },{passive:true});
+})();
 document.getElementById('mode-toggle-btn')?.addEventListener('click', ()=>{
+  hideModeInfoBox();
   setDrivingMode(!drivingMode);
   refreshAbAlertsPanel(); // re-apply collapsed/expanded AB panel state for the new mode immediately
 });
