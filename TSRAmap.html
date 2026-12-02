@@ -151,13 +151,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 .fc-btn.active { background: rgba(100,180,255,0.15); border-color: #88ccff; color: #88ccff; }
 #anim-play-btn { background: transparent; border: 0.5px solid rgba(100,180,255,0.4); color: #88ccff; font-size: 13px; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 #anim-scrub { flex: 1; accent-color: #88ccff; cursor: pointer; }
-#anim-balls { display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 2px; cursor: pointer; touch-action: none; flex-shrink: 0; }
-#anim-balls .ab.st-done { background: #3fb950; border-color: #3fb950; }
-#anim-balls .ab.st-loading { background: #ff9800; border-color: #ff9800; animation: pulse 1s infinite; }
-#anim-balls .ab.st-queued { background: #e5484d; border-color: #e5484d; }
-#anim-balls .ab.st-none { background: #6e7681; border-color: #6e7681; }
-#anim-balls .ab.cur { width: 13px; height: 13px; border-color: #fff; box-shadow: 0 0 6px rgba(255,255,255,0.8); }
-#anim-balls .ab { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(136,204,255,0.55); background: transparent; transition: all 0.12s; flex-shrink: 0; }
 #anim-time-label { font-size: 10px; color: #88ccff; min-width: 68px; text-align: right; flex-shrink: 0; white-space: nowrap; }
 #anim-speed-btn { background: transparent; border: 0.5px solid rgba(100,180,255,0.3); color: rgba(136,204,255,0.7); font-size: 9px; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
 
@@ -432,10 +425,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
     <div class="sep"></div>
     <button id="airport-toggle" class="tb-btn active"><span class="tb-icon">✈︎</span><span class="tb-text"> Apt</span></button>
     <div class="sep"></div>
-<button id="ua-toggle" class="tb-btn" title="Upper air stations (LLJ / sounding map) - tap to show / hide; tap a ball for its charts"><span class="tb-icon">🎈</span><span class="tb-text"> UA</span></button>
-    <div class="sep"></div>
-<button id="fires-btn" class="tb-btn active" title="Active Alberta wildfires (Alberta Wildfire status map) - shown at start; tap to hide / show"><span class="tb-icon">🔥</span><span class="tb-text" id="fires-btn-text"> Fires</span></button>
-    <div class="sep"></div>
 <button id="compass-menu-btn" class="tb-btn active"><span class="tb-icon">🧭</span><span class="tb-text"> Compass</span></button>
     <div class="sep"></div>
 <button id="alerts-toggle" class="tb-btn"><span class="tb-icon">🚨</span><span class="tb-text"> Alerts</span></button>
@@ -449,29 +438,30 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
   <!-- Radar panel -->
 <div id="radar-panel">
     <div id="radar-top-row">
-<select id="radar-type">
-          <option value="AUTO" selected>Auto</option>
-          <option value="RADAR_1KM_RRAI">Rain</option>
-          <option value="RADAR_1KM_RSNO">Snow</option>
-          <option value="Radar_1km_SfcPrecipType">Precip Type</option>
-          <option value="RAINVIEWER">RainViewer (Global)</option>
-        </select>
       <button id="radar-options-btn" title="Show/hide radar options">▼</button>
 <button id="radar-max-addview-btn" type="button" title="Track current view, keep existing storms" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:11px;padding:2px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;">+</button>
-<button id="radar-max-toggle" type="button" title="Track storm maxima across frames and mark with ✕" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:13px;padding:2px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;">🎯</button>
-
+<button id="radar-max-toggle" type="button" title="Track storm maxima across frames and mark with ✕" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:10px;padding:2px 7px;border-radius:8px;cursor:pointer;white-space:nowrap;">Track storms</button>
+<input id="radar-max-opacity-slider" type="range" min="10" max="100" value="70" title="Storm marker/trail/projection opacity" style="width:36px;accent-color:rgba(255,255,255,0.7);">
 <span id="radar-max-count-badge"></span>
 <span id="radarStatus" title=""></span>
 <button id="radar-max-recalc-btn" type="button" title="Recalculate storm tracks now" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:11px;padding:2px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;">⟳</button>
 <button id="radar-max-settings-btn" type="button" title="Storm tracking parameters" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:11px;padding:2px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;">⚙</button>
-<button id="legend-toggle-btn" title="Toggle precip legend" style="display:none;background:transparent;border:0.5px solid rgba(100,180,255,0.3);color:rgba(136,204,255,0.6);font-size:10px;padding:2px 7px;border-radius:8px;cursor:pointer;white-space:nowrap;">Legend</button>
 </div>
 <div id="radar-controls">
       <div id="radar-panel-row">
         <button id="anim-play-btn">▶</button>
+        <select id="radar-type">
+          <option value="RADAR_1KM_RRAI" selected>Rain</option>
+          <option value="RADAR_1KM_RSNO">Snow</option>
+          <option value="Radar_1km_SfcPrecipType">Precip Type</option>
+          <option value="RAINVIEWER">RainViewer (Global)</option>
+        </select>
         <input id="radar-opacity" type="range" min="10" max="90" value="80" title="Opacity">
-        <input id="anim-scrub" type="range" min="0" max="11" value="11" step="1" style="display:none;">
-        <div id="anim-line"><div id="anim-balls" title="Radar frames - tap or drag; tap the current ball to resume playback"></div><span id="anim-time-label">--:--</span><button id="anim-speed-btn">1×</button></div>
+<button id="legend-toggle-btn" title="Toggle precip legend" style="display:none;background:transparent;border:0.5px solid rgba(100,180,255,0.3);color:rgba(136,204,255,0.6);font-size:10px;padding:2px 7px;border-radius:8px;cursor:pointer;white-space:nowrap;">Legend</button>
+        <input id="anim-scrub" type="range" min="0" max="11" value="11" step="1" style="width:45px;">
+        <span id="anim-time-label">--:--</span>
+        
+        <button id="anim-speed-btn">1×</button>
       </div>
 </div>
   </div>
@@ -495,7 +485,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
   <!-- Context menu -->
 <div id="mapContextMenu">
     <div id="ctxECForecast">⛅ Public forecast from EC</div>
-  <div id="ctxWxChart">📈 Point forecast</div>
+  <div id="ctxWxChart">📈 ECMWF forecast chart</div>
   <div id="ctxAlertInfo">🚨 Weather alert here</div>
   <div style="height:0.5px;background:rgba(255,255,255,0.1);margin:4px 0;"></div>
   <div id="ctxMenuClose" style="padding:8px 14px;font-size:12px;color:#666;cursor:pointer;transition:background 0.1s;text-align:center;">✕ Close</div>
@@ -589,7 +579,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
         <span title="Max distance a storm can move between frames and still count as the same storm">Link distance</span>
         <span id="radar-max-link-val" style="color:#fff;">20km</span>
       </div>
-      <input id="radar-max-link-slider" type="range" min="5" max="300" step="5" value="30" style="width:100%;accent-color:#fff;">
+      <input id="radar-max-link-slider" type="range" min="5" max="300" step="5" value="20" style="width:100%;accent-color:#fff;">
     </div>
     <div style="margin-bottom:8px;">
       <div style="display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-bottom:3px;">
@@ -603,7 +593,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
         <span title="Minimum number of consecutive detections (chain length) a track needs before it's trusted enough to produce a projection">Min chain length</span>
         <span id="radar-max-chain-val" style="color:#fff;">4</span>
       </div>
-      <input id="radar-max-chain-slider" type="range" min="2" max="12" step="1" value="3" style="width:100%;accent-color:#fff;">
+      <input id="radar-max-chain-slider" type="range" min="2" max="12" step="1" value="4" style="width:100%;accent-color:#fff;">
     </div>
     <div style="margin-bottom:8px;">
       <div style="display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-bottom:3px;">
@@ -624,7 +614,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
         <span title="Reject a frame-to-frame link if it implies motion faster than this — filters out spurious fast jumps">Max speed</span>
         <span id="radar-max-speed-val" style="color:#fff;">80km/h</span>
       </div>
-      <input id="radar-max-speed-slider" type="range" min="20" max="200" step="10" value="120" style="width:100%;accent-color:#fff;">
+      <input id="radar-max-speed-slider" type="range" min="20" max="200" step="10" value="80" style="width:100%;accent-color:#fff;">
     </div>
 <div style="margin-bottom:8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#aaa;margin-bottom:3px;">
@@ -636,12 +626,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-top:2px;border-top:0.5px solid rgba(255,255,255,0.1);padding-top:8px;">
       <span style="font-size:10px;color:#aaa;" title="Hide grey/white/black X markers and trails for tracks that lack enough data or have ended — only show currently-active projected storms">Hide weakened tracks</span>
       <input id="radar-max-onlyactive-toggle" type="checkbox" style="width:16px;height:16px;accent-color:#fff;cursor:pointer;">
-    </div>
-    <div style="margin-bottom:8px;">
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-bottom:3px;">
-        <span title="Opacity of storm markers, trails and projection lines">Marker opacity</span>
-      </div>
-      <input id="radar-max-opacity-slider" type="range" min="10" max="100" value="70" style="width:100%;accent-color:#fff;">
     </div>
     <button id="radar-max-reset-btn" type="button" style="width:100%;margin-top:2px;background:transparent;border:0.5px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.7);font-size:10px;padding:6px 0;border-radius:8px;cursor:pointer;">↺ Reset to defaults</button>
   </div>
@@ -663,7 +647,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 
   <!-- Alberta panel -->
   <div id="ab-panel" class="collapsed">
-<div class="title">Lightning strikes in Alberta
+<div class="title">Alberta Strikes
       <span id="ab-zones-hide-btn" style="cursor:pointer;font-size:9px;font-weight:700;background:rgba(255,140,0,0.1);border:0.5px solid rgba(255,140,0,0.4);color:#ff8c00;border-radius:8px;padding:1px 6px;margin-left:auto;white-space:nowrap;">Show zones</span>
       <span id="ab-collapse-btn" style="cursor:pointer;font-size:12px;color:#ff8c00;margin-left:6px;">▼</span>
     </div>
@@ -720,7 +704,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 <select id="stationSelect"><option value="">Find Station</option></select>
         <select id="zoneZoomSelect"><option value="">Zoom to Zone</option><option value="AB">AB (all zones)</option><option value="__export_png">Export AB png</option></select>
 <a id="live-wx-btn" href="https://ngsmetadvisor.github.io/chnwxproduct/callingthestations.html" target="_blank" rel="noopener" title="Live weather - calling the stations (all the OP addresses)" style="flex-shrink:0;background:rgba(8,8,18,0.9);border:0.5px solid rgba(255,140,0,0.6);color:#ff8c00;font-size:12px;font-weight:700;border-radius:6px;padding:4px 8px;font-family:monospace;text-decoration:none;white-space:nowrap;">Live Wx</a>
-<button id="mode-toggle-btn" class="mode-btn active" aria-label="Tap to switch to Driving mode"><span class="mode-icon">🌍</span><span class="mode-text"> Default</span></button>
+<button id="mode-toggle-btn" class="mode-btn active" title="Tap to switch to Driving mode"><span class="mode-icon">🌍</span><span class="mode-text"> Default</span></button>
       </div>
 <div class="legend">
       <div class="leg-item"><div class="leg-dot" style="background:#ffffff;box-shadow:0 0 4px #fff;"></div> New</div>
@@ -763,8 +747,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
     <div style="font-size:15px;font-weight:800;color:#222;letter-spacing:0.04em;">⛈ Tracking storm…</div>
     <div id="storm-tracking-detail" style="font-size:11px;color:#666;margin-top:4px;">Scanning radar for active cells</div>
     <div id="storm-tracking-speed" style="font-size:10px;color:#888;margin-top:3px;display:none;"></div>
-    <div style="margin-top:10px;width:220px;max-width:70vw;height:8px;border-radius:4px;background:#d6d6d6;overflow:hidden;"><div id="storm-tracking-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff8c00,#ffcc00);transition:width 0.25s;"></div></div>
-    <button id="storm-tracking-stop" type="button" onclick="event.stopPropagation(); if(window.trkStop) trkStop();" style="pointer-events:auto;margin-top:12px;padding:8px 22px;min-height:36px;border-radius:8px;border:2px solid #cc2200;background:#fff;color:#cc2200;font-family:'Courier New',monospace;font-size:13px;font-weight:800;cursor:pointer;">■ Stop</button>
   </div>
 
 </div><!-- #wrap -->
@@ -998,12 +980,6 @@ map.on('click', function(e){
   // on Leaflet ever having dispatched a click on the marker itself.
   if(e.originalEvent && document.elementsFromPoint){
     const hitEls=document.elementsFromPoint(e.originalEvent.clientX, e.originalEvent.clientY);
-    // a wildfire flame under the finger: its details (the marker's own click can be missed on touch)
-    const fireEl=hitEls.find(el=>el.closest && el.closest('[data-fi]'));
-    if(fireEl && window._fireMarkers){
-      const fm=window._fireMarkers[+fireEl.closest('[data-fi]').dataset.fi];
-      if(fm){ _markerClickHandledAt=Date.now(); fm.openPopup(); return; }
-    }
     const stnEl=hitEls.find(el=>el.classList && el.classList.contains('stn-label'));
     if(stnEl){
       const stnId=stnEl.textContent.trim();
@@ -3421,25 +3397,6 @@ if(hits.length){
   
 // ── GeoMet Radar ──────────────────────────────────────────────
 const GEOMET='https://geo.weather.gc.ca/geomet';
-
-// ── Auto radar source ────────────────────────────────────────
-// Map centre inside Canada → Canada 1 km radar by month (May–Sep Rain, Dec–Mar Snow,
-// Apr/Oct/Nov Precip Type); outside Canada → RainViewer. radarAutoFallback is set when
-// Canada's server returns no times, forcing RainViewer until the next 6-min refresh.
-let radarAutoFallback=false, radarBuiltType=null;
-function resolveAutoRadarType(){
-  const c=map.getCenter(), m=new Date().getMonth()+1; // device date, not the time slider
-  const inCanada=c.lat>=41.5&&c.lat<=84&&c.lng>=-141.5&&c.lng<=-52;
-  if(!inCanada||radarAutoFallback) return 'RAINVIEWER';
-  if(m>=5&&m<=9) return 'RADAR_1KM_RRAI';
-  if(m===12||m<=3) return 'RADAR_1KM_RSNO';
-  return 'Radar_1km_SfcPrecipType';
-}
-// Effective radar layer name — resolves "Auto"; every radar-type read goes through this.
-function getRadarType(){
-  const v=document.getElementById('radar-type').value;
-  return v==='AUTO'?resolveAutoRadarType():v;
-}
 let ANIM_STEPS=12;
 const SPEEDS=[500,250,100], SPEED_LABELS=['1×','2×','5×'];
 function radarStyleFor(layerName){
@@ -3546,17 +3503,13 @@ function intensityColorForScore(score){
   }
   return RADAR_INTENSITY_STEP_COLORS[bestIdx];
 }
-let RADAR_MAX_LINK_KM=30;         // (2026-12-02, CN) 20 -> 30: rain and snow cores shift / jump between frames         // max distance to link the same storm between consecutive frames
-const FORWARD_CONE_DEG=60;        // (2026-12-02, CN) 45 -> 60        // once a track has a direction, only accept next-frame links within ±45° of it (90° forward cone) — stops it snapping onto a side cell
-let RADAR_MAX_SPEED_KMH=120;      // (2026-12-02, CN) 80 -> 120: frames 6-10 min apart, 80 km/h allowed only ~8-13 km per frame       // implied speed above this between frames is treated as noise, not real motion — link rejected
+let RADAR_MAX_LINK_KM=20;         // max distance to link the same storm between consecutive frames
+const FORWARD_CONE_DEG=45;        // once a track has a direction, only accept next-frame links within ±45° of it (90° forward cone) — stops it snapping onto a side cell
+let RADAR_MAX_SPEED_KMH=80;       // implied speed above this between frames is treated as noise, not real motion — link rejected
 let RADAR_MAX_PROJECT_HOURS=6;    // how far forward to project each track's best-fit line
 let RADAR_MAX_STORMS=36;          // max storms tracked at once per frame
-let RADAR_MAX_MIN_CHAIN=3;        // (2026-12-02, CN) 4 -> 3        // minimum consecutive detections (chain length) required before a track is eligible for a projection
+let RADAR_MAX_MIN_CHAIN=4;        // minimum consecutive detections (chain length) required before a track is eligible for a projection
 let RADAR_MAX_MISSING_ALLOWED=2;  // how many trailing frames a track is allowed to miss and still count as "current" for projection
-let radarMaxIntensityIdxSnow=7;   // (2026-12-02, CN) separate min-intensity for the Snow radar - default yellow (1.5 cm/h), as rain
-// the slider index that applies to the radar now showing (Snow has its own)
-let radarMaxIntensityIdxRV=7;     // (2026-12-02, CN) RainViewer's own min-intensity (dBZ scale) - default 40 dBZ
-function radarMaxCurIdx(){ try{ const t=getRadarType(); return t==='RADAR_1KM_RSNO'?radarMaxIntensityIdxSnow:t==='RAINVIEWER'?radarMaxIntensityIdxRV:radarMaxIntensityIdx; }catch(e){ return radarMaxIntensityIdx; } }
 let radarMaxIntensityIdx=7;       // slider index (0-14) for min-intensity — kept separately from radarMaxMinIntensity since that's derived (cm/h), this is what's persisted/restored
 
 const RADAR_MAX_SETTINGS_KEY='radar_max_settings_v1';
@@ -3570,10 +3523,7 @@ function saveRadarMaxSettings(){
       proj:RADAR_MAX_PROJECT_HOURS,
       storms:RADAR_MAX_STORMS,
       speed:RADAR_MAX_SPEED_KMH,
-      v:3,
       intensityIdx:radarMaxIntensityIdx,
-      intensityIdxSnow:radarMaxIntensityIdxSnow,
-      intensityIdxRV:radarMaxIntensityIdxRV,
       pool:RADAR_MAX_CANDIDATE_POOL,
       coltol:RADAR_LUT_COLOR_TOL,
       edge:RADAR_MAX_EDGE_MARGIN_PX,
@@ -3593,22 +3543,18 @@ function loadRadarMaxSettings(){
   catch(e){ console.warn('[radarMaxSettings] load failed',e); }
   if(!saved) return;
   if(typeof saved.sep==='number') radarMaxSeparationKm=saved.sep;
-  const _mig=!(saved.v>=2); // (2026-12-02, CN) settings saved before the new linking defaults: link / speed / chain take the new defaults once
-  if(typeof saved.link==='number'&&!_mig) RADAR_MAX_LINK_KM=saved.link;
+  if(typeof saved.link==='number') RADAR_MAX_LINK_KM=saved.link;
   if(typeof saved.proj==='number') RADAR_MAX_PROJECT_HOURS=saved.proj;
   if(typeof saved.storms==='number') RADAR_MAX_STORMS=saved.storms;
-  if(typeof saved.speed==='number'&&!_mig) RADAR_MAX_SPEED_KMH=saved.speed;
+  if(typeof saved.speed==='number') RADAR_MAX_SPEED_KMH=saved.speed;
   if(typeof saved.intensityIdx==='number') radarMaxIntensityIdx=saved.intensityIdx;
-  if(typeof saved.intensityIdxSnow==='number'&&saved.v>=3) radarMaxIntensityIdxSnow=saved.intensityIdxSnow; // (older saves: snow back to the yellow default once)
   if(typeof saved.pool==='number') RADAR_MAX_CANDIDATE_POOL=saved.pool;
   if(typeof saved.coltol==='number') RADAR_LUT_COLOR_TOL=saved.coltol;
   if(typeof saved.edge==='number') RADAR_MAX_EDGE_MARGIN_PX=saved.edge;
-  if(typeof saved.chain==='number'&&!_mig) RADAR_MAX_MIN_CHAIN=saved.chain;
+  if(typeof saved.chain==='number') RADAR_MAX_MIN_CHAIN=saved.chain;
 if(typeof saved.missing==='number') RADAR_MAX_MISSING_ALLOWED=saved.missing;
   if(typeof saved.onlyActive==='boolean') radarMaxOnlyActiveTracks=saved.onlyActive;
-  if(typeof saved.intensityIdxRV==='number') radarMaxIntensityIdxRV=saved.intensityIdxRV; else if(typeof saved.intensityIdx==='number') radarMaxIntensityIdxRV=saved.intensityIdx; // (older saves: RainViewer shared Rain's position)
   radarMaxMinIntensity=RADAR_INTENSITY_STEPS[radarMaxIntensityIdx];
-  radarMaxMinIntensityRV=RADAR_INTENSITY_STEPS_RV[radarMaxIntensityIdxRV];
 }
 
 // Pushes the (now-restored) variable values into the slider inputs/labels themselves —
@@ -3626,8 +3572,8 @@ function applyRadarMaxSettingsToUI(){
   setSlider('radar-max-edge-slider',RADAR_MAX_EDGE_MARGIN_PX);  setLabel('radar-max-edge-val',RADAR_MAX_EDGE_MARGIN_PX+'px');
   setSlider('radar-max-chain-slider',RADAR_MAX_MIN_CHAIN);      setLabel('radar-max-chain-val',RADAR_MAX_MIN_CHAIN);
   setSlider('radar-max-missing-slider',RADAR_MAX_MISSING_ALLOWED); setLabel('radar-max-missing-val',RADAR_MAX_MISSING_ALLOWED);
-setSlider('radar-max-intensity-slider',radarMaxCurIdx());
-  updateRadarMaxIntensitySwatch(radarMaxCurIdx());
+setSlider('radar-max-intensity-slider',radarMaxIntensityIdx);
+  updateRadarMaxIntensitySwatch(radarMaxIntensityIdx);
   const onlyActiveEl=document.getElementById('radar-max-onlyactive-toggle');
   if(onlyActiveEl) onlyActiveEl.checked=radarMaxOnlyActiveTracks;
 }
@@ -3695,7 +3641,7 @@ const STORM_FOCUS_MIN_SEP_KM=100;       // minimum spacing between auto-detected
 // nearby cells collapse into a single focus area (min separation = 100km) instead
 // of one focus per individual storm. Returns [] if none found or on failure.
 async function findStormFociInABRegion(){
-  const layerName=getRadarType();
+  const layerName=document.getElementById('radar-type').value;
   if(layerName==='Radar_1km_SfcPrecipType') return [];
   const bounds=getABSearchBounds(STORM_FOCUS_AUTO_BUFFER_KM);
   let times=radarLayers.length?radarLayers.map(r=>r.time):[];
@@ -3709,8 +3655,7 @@ async function findStormFociInABRegion(){
   // was above the min-intensity threshold at any point in the loop still gets a focus
   // area for the detailed zoom-in scan, even if it has since weakened or moved off-screen.
   let allPts=[];
-  for(let ti=0;ti<times.length;ti++){ const isoTime=times[ti];
-    if(window._trk&&_trk.cancel) break; if(window.trkInner) trkInner(ti/times.length); // (2026-12-02, CN) Stop / progress
+  for(const isoTime of times){
     try{
       const pts=await detectRadarMaximaForFrame(layerName,isoTime,bounds,STORM_FOCUS_MIN_SEP_KM,abCenter);
       allPts=allPts.concat(pts);
@@ -3808,7 +3753,6 @@ async function runDetailScanAtFocus(clusterMembers,additive){
   radarFramesLoaded=false;
   if(radarVisible) buildRadarAnimLoop(); else enableRadar();
   await waitForRadarFramesLoaded(15000);
-  if(window._trk&&_trk.cancel) return; // (2026-12-02, CN) Stop pressed while the radar was loading
   await runRadarMaxDetectionFast(additive);
 }
 
@@ -3820,25 +3764,9 @@ async function startTrackingWithZoom(additive){
   _radarMaxNextAdditive=!!additive;
   _radarMaxFocusBounds=map.getBounds();
   if(additive && radarMaxFocusAreas.length){
-    // (2026-12-02, CN) ⟳ / auto-refresh: re-scan every area tracked so far FRESH - the first area replaces the old tracks,
-    // the others are added to it - instead of piling new detections on top of the old ones (old tracks used to stay)
-    radarMaxEnabled=true;
-    const areas=radarMaxFocusAreas.slice(), clusters=clusterFociForDetailScan(areas);
-    radarMaxManualSequence=true; radarMaxPending=false;
-    for(let i=0;i<clusters.length;i++){
-      if(window._trk&&_trk.cancel) break;
-      if(window.trkPhase) trkPhase(i/clusters.length, 1/clusters.length);
-      document.getElementById('radarStatus').textContent='⟳ Refreshing storm group '+(i+1)+' of '+clusters.length+'…';
-      showStormTrackingBanner(i+1,clusters.length);
-      try{ await runDetailScanAtFocus(clusters[i], i>0); } catch(e){ console.warn('[radarMax] refresh scan failed',e); }
-    }
-    radarMaxFocusAreas=areas; radarMaxManualSequence=false; radarMaxPending=false;
-    hideStormTrackingBanner();
-    const back=_radarMaxFocusBounds; _radarMaxFocusBounds=null;
-    if(back) map.flyToBounds(back,{animate:true,duration:0.8});
-    document.getElementById('radarStatus').textContent='🌧 '+radarLayers.length+' frames'+stormStatusSuffix();
-    if(radarMaxEnabled) startBtnCountdown('radar-max-toggle', RADAR_MAX_RECALC_MS, rgbToRgba(radarMaxIntensityColor,0.18));
-    return;
+    // Recalculate / auto-refresh: re-zoom to cover every focus area tracked so far,
+    // not just a single reference point.
+    zoomToAllFocusAreas();
   } else {
     // Fresh start (toggle ON): first zoom OUT to the full Alberta overview so the
     // user can see the whole province while a quick low-res scan runs, then zoom
@@ -3883,8 +3811,6 @@ async function startTrackingWithZoom(additive){
       }
 const detailClusters=clusterFociForDetailScan(foci);
       for(let i=0;i<detailClusters.length;i++){
-        if(window._trk&&_trk.cancel) break; // (2026-12-02, CN) Stop pressed
-        if(window.trkPhase) trkPhase(0.1+0.9*i/detailClusters.length, 0.9/detailClusters.length);
         const cl=detailClusters[i];
         document.getElementById('radarStatus').textContent='⟳ Tracking storm group '+(i+1)+' of '+detailClusters.length+' ('+cl.length+' cell'+(cl.length>1?'s':'')+')…';
         showStormTrackingBanner(i+1,detailClusters.length);
@@ -3937,10 +3863,9 @@ function setLoadProgress(pct){
 }
 
 function fmtTime(iso){
-  if(!iso)return'----';
-  const d=new Date(iso);
-  if(isNaN(d)) return iso.substring(11,16).replace(':','');
-  return String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0'); // local 24h, e.g. 2312
+  if(!iso)return'--:--';
+  try{return new Date(iso).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'});}
+  catch(e){return iso.substring(11,16)+'Z';}
 }
 
 // ── Radar Max-Intensity Tracker ─────────────────────────────
@@ -4146,59 +4071,7 @@ function floodFillBlob(scores,W,H,startX,startY,minIntensity){
   return result;
 }
 
-// (2026-12-02, CN) STORM CORES from a scored picture (scores = the legend value of each pixel's colour, -1 = none), used by
-// both the ECCC (cm/h) and RainViewer (dBZ) detection. Strongest first: pixels are taken from the most intense colour down;
-// each storm is the core of its OWN colour band around a local maximum (nothing stronger within the separation distance),
-// marked at the core's intensity-weighted centre. Then, in each connected precipitation area, only cores within ONE colour
-// step of that area's strongest colour count (a plain one-colour area gives one storm). steps = the slider's value list.
-function findStormCores(scores,W,H,minI,sepPx,steps,toLL){
-  const candidates=[], orig=scores.slice(), order=[];
-  for(let k=0;k<W*H;k++){ if(scores[k]>0 && scores[k]>=minI) order.push(k); }
-  order.sort((p,q)=>orig[q]-orig[p]);
-  const R=Math.max(1,sepPx), EDGE_MARGIN_PX=RADAR_MAX_EDGE_MARGIN_PX;
-  for(const k of order){
-    if(candidates.length>=RADAR_MAX_CANDIDATE_POOL) break;
-    if(scores[k]<0) continue; // (already part of a stronger storm's core)
-    const px=k%W, py=(k-px)/W, peak=orig[k];
-    let isMax=true; // the edge of a stronger core is not a storm
-    for(let yy=Math.max(0,py-R);yy<=Math.min(H-1,py+R)&&isMax;yy++){
-      for(let xx=Math.max(0,px-R);xx<=Math.min(W-1,px+R);xx++){ if(orig[yy*W+xx]>peak){ isMax=false; break; } }
-    }
-    const blob=floodFillBlob(scores,W,H,px,py,peak); // the core: same colour band or stronger, connected
-    blob.forEach(p=>{
-      const x0=Math.max(0,p.x-EDGE_MARGIN_PX), x1=Math.min(W-1,p.x+EDGE_MARGIN_PX);
-      const y0=Math.max(0,p.y-EDGE_MARGIN_PX), y1=Math.min(H-1,p.y+EDGE_MARGIN_PX);
-      for(let yy=y0;yy<=y1;yy++){ for(let xx=x0;xx<=x1;xx++){ if(orig[yy*W+xx]<=peak) scores[yy*W+xx]=-1; } }
-    });
-    scores[k]=-1;
-    if(!isMax||!blob.length) continue;
-    let sumX=0,sumY=0,sumW=0;
-    blob.forEach(p=>{ sumX+=p.x*p.s; sumY+=p.y*p.s; sumW+=p.s; });
-    const ccx=sumW>0?sumX/sumW:px, ccy=sumW>0?sumY/sumW:py, ll=toLL(ccx,ccy);
-    // (a ring of the next colour around a stronger core has its centre on that core: same storm)
-    if(candidates.some(c=>Math.hypot(c._x-ccx,c._y-ccy)<R)) continue;
-    candidates.push({lat:ll.lat,lon:ll.lon,score:peak,_k:k,_x:ccx,_y:ccy});
-  }
-  // connected precipitation areas (at the threshold) and the strongest colour in each
-  const comp=new Int32Array(W*H).fill(-1), cmax=[]; let nc=0;
-  const inA=k=>orig[k]>0&&orig[k]>=minI;
-  for(let k0=0;k0<W*H;k0++){ if(comp[k0]>=0||!inA(k0)) continue;
-    const st=[k0]; comp[k0]=nc; let mx=0;
-    while(st.length){ const k=st.pop(), x=k%W, y=(k-x)/W; if(orig[k]>mx) mx=orig[k];
-      if(x>0&&comp[k-1]<0&&inA(k-1)){comp[k-1]=nc;st.push(k-1);} if(x<W-1&&comp[k+1]<0&&inA(k+1)){comp[k+1]=nc;st.push(k+1);}
-      if(y>0&&comp[k-W]<0&&inA(k-W)){comp[k-W]=nc;st.push(k-W);} if(y<H-1&&comp[k+W]<0&&inA(k+W)){comp[k+W]=nc;st.push(k+W);} }
-    cmax.push(mx); nc++; }
-  const stepBelow=v=>{ const i=steps.indexOf(v); return i>1?steps[i-1]:v; };
-  for(let i=candidates.length-1;i>=0;i--){ const c=candidates[i]; if(c.score<Math.max(minI,stepBelow(cmax[comp[c._k]]))) candidates.splice(i,1); }
-  const usedFlat=new Set();
-  for(let i=0;i<candidates.length;i++){ const c=candidates[i], id=comp[c._k];
-    if(cmax[id]!==c.score) continue; if(usedFlat.has(id)){ candidates.splice(i,1); i--; } else usedFlat.add(id); }
-  candidates.forEach(c=>{ delete c._k; delete c._x; delete c._y; });
-  return candidates;
-}
-
 async function detectRadarMaximaForFrame(layerName,isoTime,bounds,sepKm,refLL){
-  const minI=layerName==='RADAR_1KM_RSNO'?RADAR_INTENSITY_STEPS[radarMaxIntensityIdxSnow]:radarMaxMinIntensity; // (Snow has its own, lower threshold)
   const nw=L.CRS.EPSG3857.project(L.latLng(bounds.getNorth(),bounds.getWest()));
   const se=L.CRS.EPSG3857.project(L.latLng(bounds.getSouth(),bounds.getEast()));
   const W=300,H=300;
@@ -4232,10 +4105,38 @@ const mppX=(se.x-nw.x)/W, mppY=(nw.y-se.y)/H;
         // Each candidate's position is the intensity-weighted centroid of its connected
         // blob (not just the single brightest pixel) — far more stable frame-to-frame
         // when cells sit close together or partially merge.
-        // (2026-12-02, CN) strongest-first core finder, shared with RainViewer - see findStormCores()
-        const candidates=findStormCores(scores,W,H,minI,sepPx,RADAR_INTENSITY_STEPS,(cx,cy)=>{
-          const xMeter=nw.x+(cx/W)*(se.x-nw.x), yMeter=nw.y-(cy/H)*(nw.y-se.y);
-          const ll=L.CRS.EPSG3857.unproject(L.point(xMeter,yMeter)); return {lat:ll.lat,lon:ll.lng}; });
+        const candidates=[];
+        for(let n=0;n<RADAR_MAX_CANDIDATE_POOL;n++){
+          let bestScore=-1,bestX=-1,bestY=-1;
+          for(let py=0;py<H;py++){
+            for(let px=0;px<W;px++){
+              const sc=scores[py*W+px];
+              if(sc>bestScore){bestScore=sc;bestX=px;bestY=py;}
+            }
+          }
+if(bestScore<=0 || bestScore<radarMaxMinIntensity) break;
+          const blob=floodFillBlob(scores,W,H,bestX,bestY,radarMaxMinIntensity);
+          let sumX=0,sumY=0,sumW=0;
+          blob.forEach(p=>{ sumX+=p.x*p.s; sumY+=p.y*p.s; sumW+=p.s; });
+          const cx=sumW>0?sumX/sumW:bestX, cy=sumW>0?sumY/sumW:bestY;
+          const xMeter=nw.x+(cx/W)*(se.x-nw.x);
+          const yMeter=nw.y-(cy/H)*(nw.y-se.y);
+          const ll=L.CRS.EPSG3857.unproject(L.point(xMeter,yMeter));
+          candidates.push({lat:ll.lat,lon:ll.lng,score:bestScore});
+          // Suppress only the blob itself plus a small fixed edge margin (not a full sepKm
+          // box) — sepKm's "don't detect two storms too close together" job is handled by
+          // the merge pass below, on real distinct blob centroids. Blanking a full sepKm
+          // box here would erase a genuinely separate, nearby storm (common in tight squall
+          // lines) before it's ever found as its own candidate.
+const EDGE_MARGIN_PX=RADAR_MAX_EDGE_MARGIN_PX;
+          blob.forEach(p=>{
+            const x0=Math.max(0,p.x-EDGE_MARGIN_PX), x1=Math.min(W-1,p.x+EDGE_MARGIN_PX);
+            const y0=Math.max(0,p.y-EDGE_MARGIN_PX), y1=Math.min(H-1,p.y+EDGE_MARGIN_PX);
+            for(let yy=y0;yy<=y1;yy++){
+              for(let xx=x0;xx<=x1;xx++){ scores[yy*W+xx]=-1; }
+            }
+          });
+        }
         // Merge pass: now that every distinct blob has had a chance to be found, collapse
         // candidates that are still within sepKm of a stronger one (same storm's core
         // detected via two overlapping/adjacent blobs) — greedy strongest-first, same
@@ -4256,7 +4157,7 @@ const mppX=(se.x-nw.x)/W, mppY=(nw.y-se.y)/H;
         if(refLL){
           found=candidates
             .map(c=>({...c,_distKm:haversineKm(refLL.lat,refLL.lng,c.lat,c.lon)}))
-            .sort((a,b)=>(b.score-a.score)||(a._distKm-b._distKm)) // (2026-12-02, CN) strongest colour first, then nearest
+            .sort((a,b)=>a._distKm-b._distKm)
             .slice(0,RADAR_MAX_STORMS);
         } else {
           found=candidates.slice(0,RADAR_MAX_STORMS);
@@ -4305,11 +4206,26 @@ async function detectRadarMaximaForFrameRV(frame,refLL,sepKm){
     }
     const mpp=(156543.03/Math.pow(2,RV_DETECT_Z))*Math.cos(refLL.lat*Math.PI/180);
     const sepPx=Math.max(1,Math.round((sepKm*1000)/mpp));
-    const candidates=findStormCores(scores,W,H,radarMaxMinIntensityRV,sepPx,RADAR_INTENSITY_STEPS_RV,(px,py)=>{ // (2026-12-02, CN) same detection as ECCC
-      const ll=tileToLonLat(cx-1+px/TS, cy-1+py/TS, RV_DETECT_Z); return {lat:ll.lat,lon:ll.lon}; });
+    const candidates=[];
+    for(let n=0;n<RADAR_MAX_CANDIDATE_POOL;n++){
+      let bestScore=-1,bestX=-1,bestY=-1;
+      for(let py=0;py<H;py++){
+        for(let px=0;px<W;px++){
+          const sc=scores[py*W+px];
+          if(sc>bestScore){bestScore=sc;bestX=px;bestY=py;}
+        }
+      }
+      if(bestScore<=0||bestScore<radarMaxMinIntensityRV) break;
+      const tileFracX=cx-1+bestX/TS, tileFracY=cy-1+bestY/TS;
+      const ll=tileToLonLat(tileFracX,tileFracY,RV_DETECT_Z);
+      candidates.push({lat:ll.lat,lon:ll.lon,score:bestScore});
+      const x0=Math.max(0,bestX-sepPx), x1=Math.min(W-1,bestX+sepPx);
+      const y0=Math.max(0,bestY-sepPx), y1=Math.min(H-1,bestY+sepPx);
+      for(let yy=y0;yy<=y1;yy++){ for(let xx=x0;xx<=x1;xx++){ scores[yy*W+xx]=-1; } }
+    }
     return candidates
       .map(c=>({...c,_distKm:haversineKm(refLL.lat,refLL.lng,c.lat,c.lon)}))
-      .sort((a,b)=>(b.score-a.score)||(a._distKm-b._distKm)) // (strongest first, then nearest)
+      .sort((a,b)=>a._distKm-b._distKm)
       .slice(0,RADAR_MAX_STORMS);
   }catch(e){ console.warn('[radarMax] RainViewer pixel scan failed',e); return []; }
 }
@@ -4457,25 +4373,6 @@ var airportStormPanelEnabled = true; // var — see airportsVisible note above; 
 // (see refreshAbAlertsPanel) — this function only controls what's DISPLAYED. Hiding
 // the panel (disabled, or nothing to show) must never discard either data source, or
 // re-enabling later has nothing left to show.
-// (2026-12-02, CN) the storm-path box sits just above the Track Storm (radar) panel, same width and left edge, so it
-// covers neither the AB warnings / lightning box at the top nor the round buttons; radar panel closed: just above
-// the bottom bar, between the two button columns
-function placeAirportStormPanel(){
-  const el=document.getElementById('airport-storm-panel'); if(!el) return;
-  const rp=document.getElementById('radar-panel');
-  const vis=e=>e&&e.offsetWidth>0&&getComputedStyle(e).display!=='none';
-  el.style.top='auto'; el.style.maxWidth='none';
-  if(vis(rp)){
-    const r=rp.getBoundingClientRect();
-    el.style.bottom=Math.round(window.innerHeight-r.top+8)+'px';
-    el.style.left=Math.round(r.left)+'px'; el.style.right='auto'; el.style.width=Math.round(Math.max(r.width,220))+'px';
-  } else {
-    const st=document.getElementById('status'), sb=st&&st.offsetHeight?window.innerHeight-st.getBoundingClientRect().top:30;
-    el.style.bottom=Math.round(sb+12)+'px'; el.style.left='66px'; el.style.right='66px'; el.style.width='auto';
-  }
-}
-window.addEventListener('resize',placeAirportStormPanel);
-setInterval(placeAirportStormPanel,1000); // (the radar panel opens / closes / changes size)
 function updateAirportStormPanel(hits){
   let el=document.getElementById('airport-storm-panel');
   const byAirport={};
@@ -4494,7 +4391,7 @@ function updateAirportStormPanel(hits){
     // that lightning-warning entries persist for the whole session it stays visible
     // continuously, which was otherwise permanently blocking map clicks (including
     // station markers) underneath its bottom-right footprint.
-el.style.cssText='position:fixed;bottom:46px;right:10px;z-index:1500;max-width:290px;box-sizing:border-box;background:rgba(8,8,18,0.92);border:2px solid #ff8c00;border-radius:10px;padding:8px 12px;font-family:\'Courier New\',monospace;box-shadow:0 4px 16px rgba(0,0,0,0.6);pointer-events:none;';
+el.style.cssText='position:fixed;bottom:46px;right:10px;z-index:9050;max-width:290px;background:rgba(8,8,18,0.92);border:2px solid #ff8c00;border-radius:10px;padding:8px 12px;font-family:\'Courier New\',monospace;box-shadow:0 4px 16px rgba(0,0,0,0.6);pointer-events:none;';
     document.body.appendChild(el);
   }
   // Sort: Tornado/Large Hail Warning first, then Lightning Warning, then any Watch/
@@ -4541,12 +4438,10 @@ if(isHailCapable){
       badgesHtml += '<div style="margin-top:3px;display:inline-block;background:#fff;color:#a020c0;font-weight:800;font-size:11px;border-radius:4px;padding:2px 6px;white-space:nowrap;">🧊 Hail possible on track'+(hailTimeLabel?' ('+hailTimeLabel+')':'')+'</div>';
     }
 // Storm's own bearing relative to the airport (e.g. "from NW") alongside distance/time.
-    // (2026-12-02, CN) "closest approach 19 km NNW in ~5h 10 min · moving toward ENE" - where the storm passes nearest (
-    // from the airport) and where it is heading, so the two directions can't be mixed up
-    const dir16=d=>BEARING_DIR_NAMES[Math.round(d/22.5)%16];
-    const whereLabel=(h && h.bearingDeg!=null && isFinite(h.bearingDeg)) ? ' '+dir16(h.bearingDeg) : '';
-    const towardLabel=(h && h.headingDeg!=null && isFinite(h.headingDeg)) ? ' · moving toward '+dir16(h.headingDeg) : '';
-    const distHtml = h ? ('<div style="font-size:11px;color:'+(isHailCapable?'#a020c0':'#ffaa66')+';">closest approach '+h.distKm.toFixed(0)+' km'+whereLabel+' in '+formatMinutesLabel(h.min)+towardLabel+'</div>') : '';
+    const dirLabel = (h && h.bearingDeg!=null && isFinite(h.bearingDeg))
+      ? (' · from '+BEARING_DIR_NAMES[Math.round(h.bearingDeg/22.5)%16]+' ('+Math.round(h.bearingDeg)+'°)')
+      : '';
+    const distHtml = h ? ('<div style="font-size:11px;color:'+(isHailCapable?'#a020c0':'#ffaa66')+';">'+h.distKm.toFixed(0)+' km · '+formatMinutesLabel(h.min)+dirLabel+'</div>') : '';
     // White flash for 5s after a new strike is captured for this airport — opacity
     // fades out over the 5s window based on elapsed time since lastCaptureTime.
     const flashElapsed = lt && lt.lastCaptureTime!=null ? (_apPanelNow-lt.lastCaptureTime) : Infinity;
@@ -4564,16 +4459,7 @@ if(isHailCapable){
       distHtml+badgesHtml+
       '</div>';
   }).join('');
-  // (2026-12-02, CN) collapse button: tap the title row to fold the box down to just its title (+ how many airports); remembered
-  let col=false; try{ col=localStorage.getItem('apStormCollapsed')==='1'; }catch(e){}
-  el.innerHTML='<div id="ap-storm-hd" style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:800;color:#ff8c00;letter-spacing:0.05em;pointer-events:auto;cursor:pointer;user-select:none;">'
-    +'<span>⛈ AIRPORTS IN STORM PATH'+(col?' ('+rows.length+')':'')+'</span>'
-    +'<span title="'+(col?'Expand':'Collapse')+'" style="flex-shrink:0;width:24px;height:22px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,140,0,0.6);border-radius:6px;font-size:12px;">'+(col?'▴':'▾')+'</span></div>'
-    +'<div style="'+(col?'display:none;':'')+'">'+rowsHtml+'</div>';
-  el.querySelector('#ap-storm-hd').addEventListener('click',e=>{ e.stopPropagation();
-    try{ localStorage.setItem('apStormCollapsed', col?'0':'1'); }catch(x){}
-    updateAirportStormPanel(hits); });
-  placeAirportStormPanel();
+  el.innerHTML='<div style="font-size:12px;font-weight:800;color:#ff8c00;letter-spacing:0.05em;">⛈ AIRPORTS IN STORM PATH</div>'+rowsHtml;
   el.querySelectorAll('.airport-storm-row').forEach(row=>{
     row.addEventListener('click', ()=>{
       const ap=AIRPORTS.find(a=>a.name===row.dataset.airport);
@@ -4640,13 +4526,13 @@ radarMaxCurrentMarkers.forEach(m=>map.removeLayer(m));
 
 async function runRadarMaxDetection(additive){
   if(!radarMaxEnabled||!radarLayers.length||radarMaxBusy) return;
-  const layerName=getRadarType();
+  const layerName=document.getElementById('radar-type').value;
   if(layerName==='Radar_1km_SfcPrecipType'){
     if(!additive) clearRadarMaxMarkers();
     return;
   }
 radarMaxBusy=true;
-document.getElementById('radar-max-toggle').textContent=(window._trk&&_trk.active)?'■ Stop':'⏳';
+document.getElementById('radar-max-toggle').textContent='Tracking…';
   const bounds=map.getBounds();
   const refLL=getRadarMaxReferenceLL();
   if(!additive) clearRadarMaxMarkers();
@@ -4657,7 +4543,6 @@ document.getElementById('radar-max-toggle').textContent=(window._trk&&_trk.activ
   // whatever the first pass already found instead of wiping it, and appends new detections.
   const perFrame=[];
   for(let i=0;i<radarLayers.length;i++){
-    if(window._trk&&_trk.cancel) break; if(window.trkInner) trkInner(i/radarLayers.length); // (2026-12-02, CN) Stop / progress
     const r=radarLayers[i];
 const pts=await detectStormPointsForFrame(layerName,r,bounds,radarMaxSeparationKm,refLL);
     const t=new Date(r.time).getTime();
@@ -4912,8 +4797,7 @@ if(!(trackClosestMin===0 && isDeparting) && trackClosestKm<stormClosestKm){
         // Carry this track's own marker color (trColor, from intensityColorForScore)
         // along with the hit so the airport panel can flag hail-capable intensity —
         // the purple/magenta top of RADAR_INTENSITY_STEP_COLORS.
-        const headingDeg=(Math.atan2(regX.b,regY.b)*180/Math.PI+360)%360; // (2026-12-02, CN) the storm's own direction of travel (toward)
-        airportStormHits.push({airport:ap.name,distKm:apClosestKm,min:apClosestMin,bearingDeg,headingDeg,color:trColor});
+        airportStormHits.push({airport:ap.name,distKm:apClosestKm,min:apClosestMin,bearingDeg,color:trColor});
       }
     });
   });
@@ -5005,7 +4889,7 @@ radarMaxLastSpeedKmh=stormClosestSpeedKmh;
     countBadge.textContent=radarMaxTrackedCellCount>0?(radarMaxTrackedCellCount+' cell'+(radarMaxTrackedCellCount!==1?'s':'')+' tracked'):'';
   }
 
-document.getElementById('radar-max-toggle').textContent='🎯';
+document.getElementById('radar-max-toggle').textContent='Track storms';
   radarMaxBusy=false;
   updateRadarMaxCurrent();
 }
@@ -5150,15 +5034,13 @@ document.getElementById('anim-scrub').max=frames.length-1;
       maxNativeZoom:6, zoomOffset:-1, bounds:limitBounds,
       attribution:'Radar: <a href="https://www.rainviewer.com/">RainViewer</a>',
       updateWhenZooming:false, updateWhenIdle:true, keepBuffer:1
-    });
-    const fr={time:new Date(f.time*1000).toISOString(), layer, loaded:false, host:f.host, path:f.path}; wireFrameState(fr);
-    layer.addTo(map);
-    return fr;
+    }).addTo(map);
+return {time:new Date(f.time*1000).toISOString(), layer, loaded:false, host:f.host, path:f.path};
   });
   let rvLoadedCount=0;
   radarLayers.forEach((r,idx)=>{
     r.layer.on('load',()=>{
-      r.loaded=true; rvLoadedCount++; renderAnimBalls();
+      r.loaded=true; rvLoadedCount++;
       setLoadProgress(20+Math.round(rvLoadedCount/radarLayers.length*80));
       if(rvLoadedCount===radarLayers.length){
         radarFramesLoaded=true;
@@ -5179,16 +5061,12 @@ document.getElementById('anim-scrub').max=frames.length-1;
   startBtnCountdown('radar-toggle', 6*60*1000, 'rgba(100,180,255,0.18)');
   refreshTimer=setInterval(()=>{
     if(!radarVisible) return;
-    radarAutoFallback=false; // Auto: retry Canada's radar on each refresh
-    buildRadarAnimLoop();
+    buildRainviewerAnimLoop();
   },6*60*1000);
 }
 
 async function buildRadarAnimLoop(){
-  const layerName=getRadarType();
-  radarBuiltType=layerName;
-  const _typeSel=document.getElementById('radar-type');
-  _typeSel.title=(_typeSel.value==='AUTO'?'Auto → ':'')+layerName;
+  const layerName=document.getElementById('radar-type').value;
   if(layerName==='RAINVIEWER'){ await buildRainviewerAnimLoop(); return; }
   // Switching away from RainViewer — drop its single reusable layer so it doesn't
   // linger on the map, and switch back to the GEOMET multi-layer mode.
@@ -5203,16 +5081,9 @@ stopAnim();
   radarLayers.forEach(r=>{if(r.layer)map.removeLayer(r.layer);});
   radarLayers=[];
   let times;
-  let fetchFailed=false;
   try{times=await fetchRadarTimesteps(layerName);setLoadProgress(20);}
-  catch(e){fetchFailed=true;times=[];}
-  if(!times.length){
-    // Auto mode: Canada's server gave no pictures — switch to RainViewer
-    if(document.getElementById('radar-type').value==='AUTO'&&!radarAutoFallback){
-      radarAutoFallback=true; syncRadarTypeUI(); await buildRadarAnimLoop(); return;
-    }
-    document.getElementById('radarStatus').textContent=fetchFailed?'⚠ Unavailable':'⚠ No times';setLoadProgress(0);return;
-  }
+  catch(e){document.getElementById('radarStatus').textContent='⚠ Unavailable';setLoadProgress(0);return;}
+  if(!times.length){document.getElementById('radarStatus').textContent='⚠ No times';setLoadProgress(0);return;}
   document.getElementById('anim-scrub').max=times.length-1;
   document.getElementById('anim-scrub').value=times.length-1;
 radarLayers=times.map(time=>{
@@ -5223,16 +5094,15 @@ radarLayers=times.map(time=>{
       // is what was crashing the tab on iOS (limited per-tab memory).
       updateWhenZooming:false, updateWhenIdle:true, keepBuffer:1
     });
-    const fr={time,layer,loaded:false}; wireFrameState(fr);
     layer.addTo(map);
-    return fr;
+    return{time,layer,loaded:false};
   });
   animFrame=radarLayers.length-1;
   showFrame(animFrame);
   let loadedCount=0;
   radarLayers.forEach((r,idx)=>{
 r.layer.on('load',()=>{
-      r.loaded=true; loadedCount++; renderAnimBalls();
+      r.loaded=true; loadedCount++;
       setLoadProgress(20+Math.round(loadedCount/radarLayers.length*80));
 if(loadedCount===radarLayers.length){
         document.getElementById('radarStatus').textContent='🌧 '+radarLayers.length+' frames';
@@ -5321,51 +5191,10 @@ function showFrame(idx){
   animFrame=idx; updateAnimUI();
   updateRadarMaxCurrent();
 }
-// Frame "balls": one dot per radar frame (current = big glowing ball, latest frame = yellow ring,
-// frames still loading = faded). Tap or drag across them to scrub. Reads radarLayers directly, so no parallel state.
-// Frame load state (single source for the ball colours): queued=red (not started), loading=orange, done=green, none=grey (no data / tile error)
-function wireFrameState(fr){
-  fr.state='queued'; fr.err=false;
-  fr.layer.on('loading',()=>{ fr.err=false; fr.state='loading'; renderAnimBalls(); });
-  fr.layer.on('tileerror',()=>{ fr.err=true; });
-  fr.layer.on('load',()=>{ fr.state=fr.err?'none':'done'; renderAnimBalls(); });
-}
-function renderAnimBalls(){
-  const box=document.getElementById('anim-balls');
-  if(!box) return;
-  if(box.children.length!==radarLayers.length){
-    box.innerHTML=radarLayers.map((_,i)=>'<span class="ab" data-i="'+i+'"></span>').join('');
-  }
-  [...box.children].forEach((el,i)=>{
-    el.className='ab st-'+(radarLayers[i].state||'queued')+(i===animFrame?' cur':'');
-  });
-}
-(function initAnimBalls(){
-  const box=document.getElementById('anim-balls');
-  if(!box) return;
-  let down=false;
-  const idxAt=e=>{
-    const r=box.getBoundingClientRect(), n=radarLayers.length;
-    return n?Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n))):-1;
-  };
-  const pick=e=>{
-    const i=idxAt(e);
-    if(i<0||(i===animFrame&&!animPlaying)) return;
-    stopAnim(); animPlaying=false; showFrame(i);
-  };
-  box.addEventListener('pointerdown',e=>{
-    down=true; box.setPointerCapture(e.pointerId);
-    if(idxAt(e)===animFrame&&!animPlaying){ animPlaying=true; startAnim(); updateAnimUI(); down=false; return; } // tap the current ball while paused = resume
-    pick(e);
-  });
-  box.addEventListener('pointermove',e=>{ if(down) pick(e); });
-  ['pointerup','pointercancel'].forEach(ev=>box.addEventListener(ev,()=>{ down=false; }));
-})();
 function updateAnimUI(){
   if(!radarLayers.length)return;
   const r=radarLayers[animFrame];
   document.getElementById('anim-scrub').value=animFrame;
-  renderAnimBalls();
   document.getElementById('anim-time-label').textContent=fmtTime(r?r.time:null);
   document.getElementById('anim-play-btn').textContent=animPlaying?'⏸':'▶';
 }
@@ -5424,42 +5253,8 @@ document.getElementById('anim-speed-btn').addEventListener('click',()=>{
   document.getElementById('anim-speed-btn').textContent=SPEED_LABELS[animSpeedIdx];
   if(animPlaying)startAnim();
 });
-// Track button label: "Track Storm" if the top row stays on ONE line, else "Track", else the 🎯 icon.
-// (⏳ while detecting is left alone; the 🎯 the detection code writes back is re-fitted by the observer.)
-function fitTrackLabel(){
-  const b=document.getElementById('radar-max-toggle'), row=document.getElementById('radar-top-row');
-  if(!b||!row||radarMaxBusy||(window._trk&&_trk.active)) return; // (while a tracking run is on, the pill reads "■ Stop")
-  const kids=Array.from(row.children).filter(c=>c===b||(c.id!=='radarStatus'&&c.id!=='radar-max-count-badge'&&c.offsetParent!==null));
-  const oneLine=()=>{
-    const t=kids.map(c=>c.offsetTop);
-    return Math.max(...t)-Math.min(...t)<4 && row.scrollWidth<=row.clientWidth+1;
-  };
-  let pick='🎯';
-  for(const l of ['Track Storm','Track']){
-    b.style.fontSize='11px'; b.textContent=l;
-    if(oneLine()){ pick=l; break; }
-  }
-  b.style.fontSize=pick==='🎯'?'13px':'11px';
-  if(b.textContent!==pick) b.textContent=pick;
-  if(window._trackMO) window._trackMO.takeRecords(); // drop the mutations this fit just made
-}
-(function initTrackLabel(){
-  const b=document.getElementById('radar-max-toggle');
-  if(!b) return;
-  // mobile: let the box grow to its max-width (left:50% + fit-content capped it at half the screen)
-  const st=document.createElement('style');
-  st.textContent='@media (max-width:600px){ body #radar-panel{ width:max-content !important; } }';
-  document.head.appendChild(st);
-  window._trackMO=new MutationObserver(()=>fitTrackLabel()); window._trackMO.observe(b,{childList:true,characterData:true,subtree:true});
-  const lg=document.getElementById('legend-toggle-btn');
-  if(lg) new MutationObserver(()=>fitTrackLabel()).observe(lg,{attributes:true,attributeFilter:['style']});
-  window.addEventListener('resize',fitTrackLabel);
-  window.addEventListener('orientationchange',()=>setTimeout(fitTrackLabel,200));
-  const t=document.getElementById('radar-type'); if(t) t.addEventListener('change',()=>setTimeout(fitTrackLabel,0));
-  fitTrackLabel(); setTimeout(fitTrackLabel,300); window.addEventListener('load',fitTrackLabel);
-})();
 function updateRadarMaxAvailability(){
-  const radarTypeVal=getRadarType();
+  const radarTypeVal=document.getElementById('radar-type').value;
 const isSfc=radarTypeVal==='Radar_1km_SfcPrecipType'; // storm tracking now supports RainViewer too, via its own color table
   const maxBtn=document.getElementById('radar-max-toggle');
   const settingsBtn=document.getElementById('radar-max-settings-btn');
@@ -5468,83 +5263,24 @@ const isSfc=radarTypeVal==='Radar_1km_SfcPrecipType'; // storm tracking now supp
   if(isSfc){
     clearRadarMaxMarkers();
     radarMaxPending=false;
-    // Dimmed but NOT natively disabled, so a tap still fires and the capture handler below can explain why.
-    if(maxBtn){ maxBtn.setAttribute('aria-disabled','true'); maxBtn.style.opacity='0.35'; maxBtn.style.cursor='not-allowed'; maxBtn.title='Storm tracking unavailable for Precip Type'; }
-    if(settingsBtn){ settingsBtn.setAttribute('aria-disabled','true'); settingsBtn.style.opacity='0.35'; settingsBtn.style.cursor='not-allowed'; }
-    if(recalcBtn){ recalcBtn.setAttribute('aria-disabled','true'); recalcBtn.style.opacity='0.35'; recalcBtn.style.cursor='not-allowed'; }
-    if(addViewBtn){ addViewBtn.setAttribute('aria-disabled','true'); addViewBtn.style.opacity='0.35'; addViewBtn.style.cursor='not-allowed'; }
+    if(maxBtn){ maxBtn.disabled=true; maxBtn.style.opacity='0.35'; maxBtn.style.cursor='not-allowed'; maxBtn.title='Storm tracking unavailable for Precip Type'; }
+    if(settingsBtn){ settingsBtn.disabled=true; settingsBtn.style.opacity='0.35'; settingsBtn.style.cursor='not-allowed'; }
+    if(recalcBtn){ recalcBtn.disabled=true; recalcBtn.style.opacity='0.35'; recalcBtn.style.cursor='not-allowed'; }
+    if(addViewBtn){ addViewBtn.disabled=true; addViewBtn.style.opacity='0.35'; addViewBtn.style.cursor='not-allowed'; }
     const panel=document.getElementById('radar-max-settings-panel');
     if(panel) panel.style.display='none';
   } else {
-    if(maxBtn){ maxBtn.removeAttribute('aria-disabled'); maxBtn.style.opacity=''; maxBtn.style.cursor='pointer'; maxBtn.title='Track storm maxima across frames and mark with ✕'; }
-    if(settingsBtn){ settingsBtn.removeAttribute('aria-disabled'); settingsBtn.style.opacity=''; settingsBtn.style.cursor='pointer'; }
-    if(recalcBtn){ recalcBtn.removeAttribute('aria-disabled'); recalcBtn.style.opacity=''; recalcBtn.style.cursor='pointer'; }
-    if(addViewBtn){ addViewBtn.removeAttribute('aria-disabled'); addViewBtn.style.opacity=''; addViewBtn.style.cursor='pointer'; }
+    if(maxBtn){ maxBtn.disabled=false; maxBtn.style.cursor='pointer'; maxBtn.title='Track storm maxima across frames and mark with ✕'; }
+    if(settingsBtn){ settingsBtn.disabled=false; settingsBtn.style.opacity=''; settingsBtn.style.cursor='pointer'; }
+    if(recalcBtn){ recalcBtn.disabled=false; recalcBtn.style.opacity=''; recalcBtn.style.cursor='pointer'; }
+    if(addViewBtn){ addViewBtn.disabled=false; addViewBtn.style.opacity=''; addViewBtn.style.cursor='pointer'; }
   }
 }
 document.getElementById('radar-type').addEventListener('change',()=>{
   localStorage.setItem('radar_type',document.getElementById('radar-type').value);
   updateRadarMaxAvailability();
-  document.getElementById('radar-max-intensity-slider').value=radarMaxCurIdx(); // (Snow keeps its own position)
-  updateRadarMaxIntensitySwatch(radarMaxCurIdx()); // scheme (dBZ vs cm/h) changed even though the slider position didn't
+  updateRadarMaxIntensitySwatch(radarMaxIntensityIdx); // scheme (dBZ vs cm/h) changed even though the slider position didn't
   if(radarVisible)buildRadarAnimLoop();updateLegendVisibility();
-});
-// Same UI refresh the dropdown's change handler does, for when Auto switches the source itself.
-function syncRadarTypeUI(){
-  updateRadarMaxAvailability();
-  document.getElementById('radar-max-intensity-slider').value=radarMaxCurIdx();
-  updateRadarMaxIntensitySwatch(radarMaxCurIdx());
-  updateLegendVisibility();
-}
-// Precip Type can't be used for storm tracking. Its four buttons stay tappable (dimmed, not
-// natively disabled) so a tap explains why; the capture listener runs before their own handlers.
-function isTrackingBlocked(){ return getRadarType()==='Radar_1km_SfcPrecipType'; }
-let _trackMsgTimer=null;
-function showTrackBlockedMsg(){
-  let el=document.getElementById('track-blocked-msg');
-  if(!el){
-    el=document.createElement('div'); el.id='track-blocked-msg';
-    el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:3000;max-width:min(320px,90vw);background:rgba(8,8,18,0.97);border:0.5px solid rgba(255,255,255,0.25);border-radius:12px;padding:10px 14px;color:#fff;font:12px monospace;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.7);';
-    el.addEventListener('click',()=>{el.style.display='none';});
-    document.body.appendChild(el);
-  }
-  el.textContent='Storm tracking can’t use Precip Type radar. Press Track Storm to switch to Snow (your choice comes back when tracking is turned off), or pick Rain, Snow or RainViewer.';
-  el.style.display='block';
-  // The radar panel can sit at the bottom of the screen (mobile), so put the message below it
-  // only if it fits there, otherwise above it.
-  const pr=document.getElementById('radar-panel').getBoundingClientRect(), h=el.offsetHeight;
-  el.style.top=((pr.bottom+8+h<window.innerHeight-8)?pr.bottom+8:Math.max(8,pr.top-h-8))+'px';
-  clearTimeout(_trackMsgTimer); _trackMsgTimer=setTimeout(()=>{el.style.display='none';},5000);
-}
-// (2026-12-02, CN) Precip Type (Auto in Apr / Oct / Nov): starting storm tracking switches the radar to Snow by itself;
-// turning tracking off puts back the previous choice (e.g. Auto). The saved choice stays the previous one meanwhile.
-let _trackPrevRadarType=null, _trackSwitching=false;
-function _setRadarTypeQuiet(v, keepSaved){
-  const sel=document.getElementById('radar-type'); _trackSwitching=true;
-  try{ sel.value=v; sel.dispatchEvent(new Event('change')); } finally { _trackSwitching=false; }
-  if(keepSaved!=null) try{ localStorage.setItem('radar_type',keepSaved); }catch(e){}
-}
-document.getElementById('radar-type').addEventListener('change',()=>{ if(!_trackSwitching) _trackPrevRadarType=null; }); // (picked by hand: don't switch back later)
-document.getElementById('radar-panel').addEventListener('click',e=>{
-  const t=e.target.closest('#radar-max-toggle,#radar-max-addview-btn,#radar-max-recalc-btn,#radar-max-settings-btn');
-  if(!t) return;
-  // tracking being turned off: afterwards, back to the previous radar choice
-  if(t.id==='radar-max-toggle' && radarMaxEnabled && _trackPrevRadarType!==null){
-    const prev=_trackPrevRadarType; _trackPrevRadarType=null;
-    setTimeout(()=>{ if(!radarMaxEnabled) _setRadarTypeQuiet(prev, prev); },0);
-    return;
-  }
-  if(!isTrackingBlocked()) return;
-  if(t.id==='radar-max-settings-btn'){ e.stopPropagation(); e.preventDefault(); showTrackBlockedMsg(); return; }
-  const prev=document.getElementById('radar-type').value;
-  _setRadarTypeQuiet('RADAR_1KM_RSNO', prev); _trackPrevRadarType=prev; // (the click then goes on to start tracking on Snow)
-},true);
-// Auto: re-check every time the map stops moving; rebuild only if the resolved source changed.
-map.on('moveend',()=>{
-  if(!radarVisible||radarMaxBusy||document.getElementById('radar-type').value!=='AUTO') return;
-  if(getRadarType()===radarBuiltType) return;
-  syncRadarTypeUI();
-  buildRadarAnimLoop();
 });
 (function(){
   const radarMaxBtn=document.getElementById('radar-max-toggle');
@@ -5623,44 +5359,59 @@ document.getElementById('radar-max-addview-btn').addEventListener('click',()=>{
 // from the old immediate-on-click version so it can run against wherever the user taps
 // after arming pick mode, rather than always the current map center.
 async function runAddViewTrackingAt(lat,lng){
-  // (2026-12-02, CN) "+" = exactly what Track Storm does for each storm area, but only for the spot tapped:
-  // remember your view, zoom to ~100 km around the spot, reload the radar there, scan (keeping the storms already
-  // tracked), add the spot to the areas the auto-refresh re-scans, then fly back to your view and restart the countdown.
-  // (Before, the radar reload's own automatic pass also ran - a full, non-keeping scan - and blocked "+"'s own scan.)
   const addBtn=document.getElementById('radar-max-addview-btn');
-  if(addBtn.disabled) return;
-  if(radarMaxBusy){ // a scan already running: wait for it (up to 30 s) instead of silently doing nothing
-    addBtn.textContent='…';
-    const t0=Date.now(); while(radarMaxBusy && Date.now()-t0<30000) await new Promise(r=>setTimeout(r,250));
-    if(radarMaxBusy){ addBtn.textContent='+'; return; }
+  if(addBtn.disabled||radarMaxBusy) return;
+
+  // First-ever "+" use with tracking off: just flip tracking on quietly (no AB-wide
+  // scan, no zoom-out overview, no sequential multi-cluster sequence) — the scan below
+  // covers only the tapped location, same as every subsequent "+" use.
+  if(!radarMaxEnabled){
+    radarMaxEnabled=true;
+    const btn=document.getElementById('radar-max-toggle');
+    if(btn){
+      btn.classList.add('active');
+      btn.style.background=rgbToRgba(radarMaxIntensityColor,0.18);
+      btn.style.borderColor=radarMaxIntensityColor;
+      btn.style.color=radarMaxIntensityColor;
+    }
+    startBtnCountdown('radar-max-toggle', RADAR_MAX_RECALC_MS, rgbToRgba(radarMaxIntensityColor,0.18));
   }
-  const keep=radarMaxEnabled; // tracking already on: keep its storms; off: start fresh with this spot only
-  if(!keep){ radarMaxFocusAreas=[]; clearRadarMaxMarkers(); }
-  radarMaxEnabled=true;
-  const btn=document.getElementById('radar-max-toggle');
-  if(btn){
-    btn.classList.add('active');
-    btn.style.background=rgbToRgba(radarMaxIntensityColor,0.18);
-    btn.style.borderColor=radarMaxIntensityColor;
-    btn.style.color=radarMaxIntensityColor;
-  }
-  stopBtnCountdown('radar-max-toggle');
+
+  // Always zoom in to the tapped/reference location FIRST, regardless of whether radar
+  // frames happen to be ready yet at whatever (possibly wide/outer) view is currently
+  // shown — detection must never run at an outer zoom. Radar frames are then (re)loaded
+  // fresh at that zoomed-in view, and only once THAT load completes does scanning start.
+  // This mirrors runDetailScanAtFocus()'s own zoom -> reload -> wait -> scan sequence.
   addBtn.textContent='…';
-  const restoreBounds=map.getBounds();
-  if(!radarMaxFocusAreas.some(f=>haversineKm(f.lat,f.lng,lat,lng)<STORM_FOCUS_MIN_SEP_KM/2)) radarMaxFocusAreas.push({lat,lng});
-  radarMaxManualSequence=true; radarMaxPending=false;
-  showStormTrackingBanner(1,1);
-  document.getElementById('radarStatus').textContent='⟳ Tracking this spot…';
-  try{ await runDetailScanAtFocus([{lat,lng}],keep); }
-  catch(e){ console.warn('[radarMax] + scan failed',e); }
-  radarMaxManualSequence=false; radarMaxPending=false;
-  hideStormTrackingBanner();
-  addBtn.textContent='+';
-  map.flyToBounds(restoreBounds,{animate:true,duration:0.8}); // (back to your view in any case)
-  if(!radarLayers.length){ document.getElementById('radarStatus').textContent='⚠ Radar frames unavailable'; return; }
-  document.getElementById('radarStatus').textContent='🌧 '+radarLayers.length+' frames — returning to your view…';
-  map.once('moveend',()=>{ document.getElementById('radarStatus').textContent='🌧 '+radarLayers.length+' frames'+stormStatusSuffix(); });
-  startBtnCountdown('radar-max-toggle', RADAR_MAX_RECALC_MS, rgbToRgba(radarMaxIntensityColor,0.18));
+  showStormTrackingBanner();
+  document.getElementById('radarStatus').textContent='⟳ Zooming in for high-res tracking…';
+  radarMaxFocusAreas.push({lat,lng});
+  zoomToLocationTrackingArea(lat,lng);
+  await new Promise(resolve=>{
+    let fired=false;
+    const proceed=()=>{ if(fired) return; fired=true; resolve(); };
+    map.once('moveend',proceed);
+    setTimeout(proceed,700);
+  });
+
+  document.getElementById('radarStatus').textContent='⟳ Loading radar for this view…';
+  radarFramesLoaded=false;
+  if(radarVisible) buildRadarAnimLoop(); else enableRadar();
+  await waitForRadarFramesLoaded(15000);
+
+  if(!radarLayers.length){
+    document.getElementById('radarStatus').textContent='⚠ Radar frames unavailable';
+    addBtn.textContent='+';
+    hideStormTrackingBanner();
+    return;
+  }
+
+  document.getElementById('radarStatus').textContent='🌧 '+radarLayers.length+' frames — tracking current view…';
+  runRadarMaxDetectionFast(true).then(()=>{
+    addBtn.textContent='+';
+    document.getElementById('radarStatus').textContent='🌧 '+radarLayers.length+' frames'+stormStatusSuffix();
+    hideStormTrackingBanner();
+  });
 }
 
 // The tap that fulfills pick mode — disarms it and kicks off tracking at that point.
@@ -5753,7 +5504,7 @@ function updateRadarMaxIntensitySwatch(idx){
   const swatch=document.getElementById('radar-max-intensity-swatch');
   const slider=document.getElementById('radar-max-intensity-slider');
   if(!swatch) return;
-  const isRV=getRadarType()==='RAINVIEWER';
+  const isRV=document.getElementById('radar-type').value==='RAINVIEWER';
   const steps=isRV?RADAR_INTENSITY_STEPS_RV:RADAR_INTENSITY_STEPS;
   const colors=isRV?RADAR_INTENSITY_STEP_COLORS_RV:RADAR_INTENSITY_STEP_COLORS;
   const unit=isRV?' dBZ':' cm/h';
@@ -5770,10 +5521,9 @@ function updateRadarMaxIntensitySwatch(idx){
 }
 document.getElementById('radar-max-intensity-slider').addEventListener('input',function(){
   const idx=parseInt(this.value);
-  if(getRadarType()==='RADAR_1KM_RSNO'){ radarMaxIntensityIdxSnow=idx; updateRadarMaxIntensitySwatch(idx); return; } // (Snow: its own setting)
-  if(getRadarType()==='RAINVIEWER'){ radarMaxIntensityIdxRV=idx; radarMaxMinIntensityRV=RADAR_INTENSITY_STEPS_RV[idx]; updateRadarMaxIntensitySwatch(idx); return; } // (RainViewer: its own, dBZ)
   radarMaxIntensityIdx=idx;
   radarMaxMinIntensity=RADAR_INTENSITY_STEPS[idx];
+  radarMaxMinIntensityRV=RADAR_INTENSITY_STEPS_RV[idx];
   updateRadarMaxIntensitySwatch(idx);
 });
 updateRadarMaxIntensitySwatch(radarMaxIntensityIdx); // sets the correct gradient/swatch/title for whichever radar type is active on load
@@ -5788,41 +5538,39 @@ applyRadarMaxSettingsToUI(); // restore any saved slider positions/labels (inclu
 
 document.getElementById('radar-max-reset-btn').addEventListener('click',()=>{
   radarMaxSeparationKm=12;
-  RADAR_MAX_LINK_KM=30;
+  RADAR_MAX_LINK_KM=20;
   RADAR_MAX_PROJECT_HOURS=6;
   RADAR_MAX_STORMS=36;
-  RADAR_MAX_SPEED_KMH=120;
+  RADAR_MAX_SPEED_KMH=80;
 radarMaxIntensityIdx=7;
-  radarMaxIntensityIdxSnow=7; // (before the save below, so the reset sticks after a reload)
-  radarMaxIntensityIdxRV=7;
   radarMaxMinIntensity=RADAR_INTENSITY_STEPS[7];
   radarMaxMinIntensityRV=RADAR_INTENSITY_STEPS_RV[7];
   RADAR_MAX_CANDIDATE_POOL=100;
   RADAR_LUT_COLOR_TOL=60;
   RADAR_MAX_EDGE_MARGIN_PX=2;
-RADAR_MAX_MIN_CHAIN=3;
+RADAR_MAX_MIN_CHAIN=4;
   RADAR_MAX_MISSING_ALLOWED=2;
-  radarMaxOnlyActiveTracks=true; // (2026-12-02, CN) same as the page's own default (was false here)
+  radarMaxOnlyActiveTracks=false;
   saveRadarMaxSettings();
   const onlyActiveEl=document.getElementById('radar-max-onlyactive-toggle');
-  if(onlyActiveEl) onlyActiveEl.checked=true;
+  if(onlyActiveEl) onlyActiveEl.checked=false;
 
   document.getElementById('radar-max-sep-slider').value=12;
   document.getElementById('radar-max-sep-val').textContent='12km';
-  document.getElementById('radar-max-link-slider').value=30;
-  document.getElementById('radar-max-link-val').textContent='30km';
+  document.getElementById('radar-max-link-slider').value=20;
+  document.getElementById('radar-max-link-val').textContent='20km';
   document.getElementById('radar-max-proj-slider').value=6;
   document.getElementById('radar-max-proj-val').textContent='6h';
   document.getElementById('radar-max-storms-slider').value=36;
   document.getElementById('radar-max-storms-val').textContent='36';
-  document.getElementById('radar-max-chain-slider').value=3;
-  document.getElementById('radar-max-chain-val').textContent='3';
+  document.getElementById('radar-max-chain-slider').value=4;
+  document.getElementById('radar-max-chain-val').textContent='4';
   document.getElementById('radar-max-missing-slider').value=2;
   document.getElementById('radar-max-missing-val').textContent='2';
-  document.getElementById('radar-max-speed-slider').value=120;
-  document.getElementById('radar-max-speed-val').textContent='120km/h';
-  document.getElementById('radar-max-intensity-slider').value=radarMaxCurIdx();
-  updateRadarMaxIntensitySwatch(radarMaxCurIdx());
+  document.getElementById('radar-max-speed-slider').value=80;
+  document.getElementById('radar-max-speed-val').textContent='80km/h';
+  document.getElementById('radar-max-intensity-slider').value=7;
+  updateRadarMaxIntensitySwatch(7);
   document.getElementById('radar-max-pool-slider').value=100;
   document.getElementById('radar-max-pool-val').textContent='100';
   document.getElementById('radar-max-coltol-slider').value=60;
@@ -5833,48 +5581,20 @@ RADAR_MAX_MIN_CHAIN=3;
   if(radarMaxEnabled) runRadarMaxDetectionFast();
 });
 
-// Shared: places a popup next to its button, flipping ABOVE the button when there isn't room below
-// (the storm panel now lives at the bottom of the screen, so popups must open upward).
-function placePopupNear(panel,btn){
-  const br=btn.getBoundingClientRect();
-  panel.style.display='block';
-  panel.style.maxHeight=(window.innerHeight-16)+'px';
-  panel.style.overflowY='auto';
-  const pw=panel.offsetWidth||220, ph=panel.offsetHeight;
-  let left=Math.max(8,Math.min(br.right-pw,window.innerWidth-pw-8));
-  let top=br.bottom+6;
-  if(top+ph>window.innerHeight-8) top=Math.max(8,br.top-ph-6);
-  panel.style.left=left+'px';
-  panel.style.top=top+'px';
-}
 (function initRadarMaxSettings(){
   const btn=document.getElementById('radar-max-settings-btn');
   const panel=document.getElementById('radar-max-settings-panel');
   const closeBtn=document.getElementById('radar-max-settings-close');
   if(!btn||!panel) return;
-  function layoutMobile(){
-    const $=id=>document.getElementById(id);
-    const pill=$('radar-panel').getBoundingClientRect();   // storm track pill
-    const bl=$('ball-l'), br=$('ball-r');                  // compass column / right ball column
-    const left=(bl?bl.getBoundingClientRect().right:0)+8;
-    const right=(br?br.getBoundingClientRect().left:window.innerWidth)-8;
-    const bottom=pill.top-6;                               // box ends just above the pill
-    panel.style.minWidth='0';
-    panel.style.boxSizing='border-box';
+  function positionPanel(){
+    const br=btn.getBoundingClientRect();
+    const pw=220;
+    let left=br.right-pw;
+    if(left<8) left=8;
     panel.style.left=left+'px';
-    panel.style.width=(right-left)+'px';
-    panel.style.overflowY='auto';
-    panel.style.maxHeight='calc('+bottom+'px - 8px - env(safe-area-inset-top, 0px))';
-    panel.style.top=Math.max(8,bottom-panel.offsetHeight)+'px';
+    panel.style.top=(br.bottom+6)+'px';
   }
-  function openPanel(){
-    if(!window.matchMedia('(max-width: 600px)').matches){ placePopupNear(panel,btn); return; }
-    panel.style.display='block';
-    layoutMobile();
-  }
-  window.addEventListener('resize',()=>{
-    if(panel.style.display!=='none' && window.matchMedia('(max-width: 600px)').matches) layoutMobile();
-  });
+  function openPanel(){ positionPanel(); panel.style.display='block'; }
   function closePanel(){ panel.style.display='none'; }
   btn.addEventListener('click', e=>{
     e.stopPropagation();
@@ -5934,9 +5654,15 @@ function openHailSizePanel(btn){
   const panel=document.getElementById('hail-size-settings-panel');
   const slider=document.getElementById('hail-size-slider');
   if(!panel||!slider) return;
+  const br=btn.getBoundingClientRect();
+  const pw=220;
+  let left=br.right-pw;
+  if(left<8) left=8;
+  panel.style.left=left+'px';
+  panel.style.top=(br.bottom+6)+'px';
   slider.value=_hailSizeIdxForMM(HAIL_LARGE_THRESHOLD_MM);
   _updateHailSizeLabel(parseInt(slider.value));
-  placePopupNear(panel,btn);
+  panel.style.display='block';
 }
 document.getElementById('radar-opacity').addEventListener('input',function(){
   radarOpacity=parseInt(this.value)/100;
@@ -5966,7 +5692,7 @@ const RADAR_LEGEND_INFO={
   'Radar_1km_SfcPrecipType':{title:'Precip Type', layer:'Radar_1km_SfcPrecipType', style:'SfcPrecipType_Dis'}
 };
 function updateLegendContent(){
-  const type=getRadarType();
+  const type=document.getElementById('radar-type').value;
   const info=RADAR_LEGEND_INFO[type]||RADAR_LEGEND_INFO['RADAR_1KM_RRAI'];
   const titleEl=document.getElementById('precip-legend-title-text');
   if(titleEl) titleEl.textContent=info.title;
@@ -5979,7 +5705,7 @@ function updateLegendContent(){
 }
 function updateLegendVisibility(){
   const legendBtn=document.getElementById('legend-toggle-btn');
-  const isRainviewer=getRadarType()==='RAINVIEWER';
+  const isRainviewer=document.getElementById('radar-type').value==='RAINVIEWER';
   // Legend toggle button is available for any GEOMET radar type, but not for
   // RainViewer — GEOMET's GetLegendGraphic doesn't have a matching layer for it.
   if(legendBtn) legendBtn.style.display=(radarVisible&&!isRainviewer)?'inline-block':'none';
@@ -6025,7 +5751,8 @@ document.getElementById('legend-toggle-btn').addEventListener('click',()=>toggle
 // legend title bar click removed — toolbar Legend button handles show/hide
 
 (function(){
-  document.getElementById('radar-type').value='AUTO'; // always start on Auto; any saved radar_type is ignored
+  const savedType=localStorage.getItem('radar_type');
+  if(savedType)document.getElementById('radar-type').value=savedType;
   // Opacity intentionally always defaults to 80% on load — no longer restored from
   // localStorage, so a previously-dragged slider position can't silently override it.
   document.getElementById('radar-opacity').value=80;
@@ -7248,7 +6975,7 @@ function showStationPopup(id){
   }
 const stnIP = stationIPs[id];
   const ipHtml = stnIP
-    ? '<div><span style="color:#666;">Wx&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><a href="http://' + stnIP + ':8000" target="_blank" style="color:#88ccff;">' + stnIP + ':8000</a></div>'
+    ? '<div><span style="color:#666;">Wx&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><a href="http://' + stnIP + '" target="_blank" style="color:#88ccff;">' + stnIP + '</a></div>'
     : '<div><span style="color:#666;">Wx&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span style="color:#555;font-style:italic;">No live Wx (no IP on file)</span></div>';
   const stnAlerts = getStationAlertInfo(id);
   const warnBlockHtml = stnAlerts.length
@@ -7313,7 +7040,7 @@ var stations = {};
 let stationLabelsVisible = true, stationFocusMarker = null;
 
 // ── Station IP lookup (orangecore.net) ─────────────────────────
-const stationIPs = {}; // Stn. ID -> IP Address (port :8000 appended at display time)
+const stationIPs = {}; // Stn. ID -> 'IP:port' (port from the Web Access link, default 8000)
 function parseCSVLine(line){
   const result=[];
   let cur='', inQuotes=false;
@@ -7338,12 +7065,18 @@ fetch('https://raw.githubusercontent.com/ngsmetadvisor/chnwxproduct/refs/heads/m
   .then(text=>{
     const clean=text.replace(/^\uFEFF/,'');
     const lines=clean.split(/\r?\n/);
+    // columns by header name; port from the Web Access link (4+ digits, else 8000) - same rule as the station fetch scripts
+    const hdr=parseCSVLine(lines[0]).map(h=>h.trim());
+    const ci=(n,pre)=>hdr.findIndex(h=>pre?h.startsWith(n):h===n);
+    const iId=ci('Stn. ID')>=0?ci('Stn. ID'):1, iIp=ci('IP Address')>=0?ci('IP Address'):5, iWeb=ci('Web Access',true);
     lines.slice(1).forEach(line=>{
       if(!line.trim()) return;
       const cols=parseCSVLine(line);
-      const id=cols[1]?cols[1].trim():'';
-      const ip=cols[5]?cols[5].trim():'';
-      if(id&&ip) stationIPs[id]=ip;
+      const id=cols[iId]?cols[iId].trim().toUpperCase():'';
+      const ip=cols[iIp]?cols[iIp].trim():'';
+      const m=/\d+\.\d+\.\d+\.\d+:(\d+)/.exec(iWeb>=0?(cols[iWeb]||''):'');
+      const port=m&&m[1].length>=4?m[1]:'8000';
+      if(id&&/^\d+\.\d+\.\d+\.\d+$/.test(ip)) stationIPs[id]=ip+':'+port;   // e.g. KAA -> 216.13.164.5:8001
     });
     // Station markers may already be built by this point (independent fetch) — apply
     // the white "has IP" label styling to any that weren't yet known to have one.
@@ -7627,7 +7360,7 @@ function updateModeToggleBtnUI(){
   btn.innerHTML = drivingMode
     ? '<span class="mode-icon">🚗</span><span class="mode-text"> Driving</span>'
     : '<span class="mode-icon">🌍</span><span class="mode-text"> Default</span>';
-  btn.setAttribute('aria-label', drivingMode ? 'Tap to switch to Default mode' : 'Tap to switch to Driving mode'); // hover/long-press info box replaces the native title tooltip
+  btn.title = drivingMode ? 'Tap to switch to Default mode' : 'Tap to switch to Driving mode';
 }
 function setDrivingMode(on){
   drivingMode=on;
@@ -7651,53 +7384,7 @@ airportStormPanelEnabled = (_drivingModePrevAirportPanelEnabled!==null)
   }
   updateDrivingModeFlash();
 }
-// Info box explaining Default vs Driving — mouse hover on desktop, long-press on touch.
-function hideModeInfoBox(){
-  const el=document.getElementById('mode-info-box'); if(el) el.style.display='none';
-}
-function showModeInfoBox(){
-  const btn=document.getElementById('mode-toggle-btn'); if(!btn) return;
-  let el=document.getElementById('mode-info-box');
-  if(!el){
-    el=document.createElement('div'); el.id='mode-info-box';
-    el.style.cssText='position:fixed;z-index:3000;width:min(300px,90vw);box-sizing:border-box;background:rgba(8,8,18,0.97);border:0.5px solid rgba(255,255,255,0.25);border-radius:12px;padding:10px 12px;color:#ddd;font:11px/1.45 monospace;box-shadow:0 4px 20px rgba(0,0,0,0.7);pointer-events:none;';
-    el.innerHTML=
-      '<div style="color:#00ff96;font-weight:700;margin-bottom:2px;">🌍 Default</div>'+
-      '<div>Your position is treated as fixed at your GPS fix, so closest approach depends only on how the storm moves. Airport “in storm path” panel and AB Warnings/Watches list work normally.</div>'+
-      '<div style="color:#ff8c00;font-weight:700;margin:8px 0 2px;">🚗 Driving</div>'+
-      '<div>• Your own GPS heading and speed are projected forward, so closest approach reflects you driving toward or away from a storm; the storm box adds your speed and direction.<br>'+
-      '• Larger projection labels.<br>'+
-      '• Starts tracking at your location when switched on.<br>'+
-      '• Airport panel is turned off and the AB Warnings/Watches list stays collapsed.</div>'+
-      '<div style="color:#888;margin-top:8px;">Tap the button to switch.</div>';
-    document.body.appendChild(el);
-  }
-  el.style.display='block';
-  const r=btn.getBoundingClientRect(), h=el.offsetHeight, w=el.offsetWidth;
-  const top=(r.bottom+8+h<window.innerHeight)?r.bottom+8:Math.max(8,r.top-h-8);
-  el.style.top=top+'px';
-  el.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,window.innerWidth-w-8))+'px';
-}
-(function initModeInfoBox(){
-  const btn=document.getElementById('mode-toggle-btn'); if(!btn) return;
-  let pressTimer=null, longPressed=false, lastTouch=0, hideTimer=null;
-  btn.addEventListener('mouseenter',()=>{ if(Date.now()-lastTouch<1000) return; showModeInfoBox(); }); // ignore touch-emulated mouse events
-  btn.addEventListener('mouseleave',hideModeInfoBox);
-  btn.addEventListener('touchstart',()=>{
-    lastTouch=Date.now(); longPressed=false; clearTimeout(pressTimer);
-    pressTimer=setTimeout(()=>{ longPressed=true; showModeInfoBox(); clearTimeout(hideTimer); hideTimer=setTimeout(hideModeInfoBox,8000); },500);
-  },{passive:true});
-  ['touchend','touchmove','touchcancel'].forEach(t=>btn.addEventListener(t,()=>{ lastTouch=Date.now(); clearTimeout(pressTimer); },{passive:true}));
-  btn.addEventListener('contextmenu',e=>e.preventDefault());
-  // A long press must not also toggle the mode — swallow the click that follows it
-  // (document-level capture, so it runs before the button's own click handler).
-  document.addEventListener('click',e=>{
-    if(longPressed && e.target.closest('#mode-toggle-btn')){ e.stopImmediatePropagation(); e.preventDefault(); longPressed=false; }
-  },true);
-  document.addEventListener('touchstart',e=>{ if(!e.target.closest('#mode-toggle-btn')) hideModeInfoBox(); },{passive:true});
-})();
 document.getElementById('mode-toggle-btn')?.addEventListener('click', ()=>{
-  hideModeInfoBox();
   setDrivingMode(!drivingMode);
   refreshAbAlertsPanel(); // re-apply collapsed/expanded AB panel state for the new mode immediately
 });
@@ -8002,29 +7689,8 @@ document.getElementById('ctxWxChart').addEventListener('click', () => {
   const pos = window._ecFcLatLng;
   if (!pos) return;
   document.getElementById('mapContextMenu').style.display = 'none';
-  openPointForecast(pos.lat, ((pos.lng + 540) % 360) - 180);
+  openWeatherPopup(pos.lat, pos.lng);
 });
-
-// (2026-12-01, CN) POINT FORECAST: Airplot's ECMWF / RDPS forecast chart for this spot (General view), shown in a panel on this page.
-// The chart itself is Airplot's (wxmap.html?ecf=lat,lon&mode=gen inside the panel), so it stays the same as on Airplot.
-// The chart's ✕, Esc or a tap outside the panel closes it.
-function openPointForecast(lat, lon) {
-  document.getElementById('pf-overlay')?.remove();
-  const url = 'https://airplot.net/wxmap.html?ecf=' + lat.toFixed(4) + ',' + lon.toFixed(4) + '&mode=gen&from=tsra';
-  const ov = document.createElement('div'); ov.id = 'pf-overlay';
-  ov.style.cssText = 'position:fixed;inset:0;z-index:9050;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;';
-  ov.innerHTML = '<div style="position:relative;width:min(1500px,96vw);height:min(920px,92vh);background:#0d1117;border:1px solid #30363d;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,0.6);">'
-    + '<div id="pf-wait" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8b949e;font:13px monospace;">Loading the point forecast…</div>'
-    + '<iframe src="' + url + '" title="Point forecast" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;" allow="fullscreen"></iframe>'
-    + '</div>';
-  document.body.appendChild(ov);
-  const fr = ov.querySelector('iframe'); fr.addEventListener('load', () => { const w = ov.querySelector('#pf-wait'); if (w) w.remove(); });
-  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('message', onMsg); };
-  const onKey = e => { if (e.key === 'Escape') close(); };
-  const onMsg = e => { if (e.data && e.data.airplot === 'ecf-close') close(); };
-  ov.addEventListener('click', e => { if (e.target === ov) close(); }); // (a tap outside the panel)
-  document.addEventListener('keydown', onKey); window.addEventListener('message', onMsg);
-}
 
 function openWeatherPopup(lat, lon) {
   const existing = document.getElementById('wx-popup-overlay');
@@ -8321,698 +7987,6 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
     }
   });
 })();
-
-// ═══ Alberta wildfires (top bar → 🔥, ON at every start - tap to hide) ═══
-// The active fires of the Alberta Wildfire status map (Government of Alberta, ArcGIS Online):
-// provincial, municipal and mutual-aid, with the status map's own legend - provincial flame red
-// Out of Control / yellow Being Held / green Under Control; mutual aid a purple flame in a status
-// circle; municipal a blue flame in a grey circle. Fire outlines where the services carry them.
-// Tap a fire for its details. Refreshed every 5 min while on. (Same rules as Airplot's
-// modules/wildfires.js - kept in this file so the map has no outside script to load.)
-(function(){
-  const BASE='https://services.arcgis.com/Eb8P5h4CJk8utIBz/arcgis/rest/services/';
-  const SOURCES=[{svc:'Active_Wildfires_(PROD)',layer:0,kind:'Provincial'},{svc:'Active_Municipal_Wildfire_Prod',layer:4,kind:'Municipal'},{svc:'Active_Mutual_Aid_Wildfires',layer:0,kind:'Mutual aid'}];
-  const RED='#e8231a',YELLOW='#f5d90a',GREEN='#3cc43c',PURPLE='#b47ae6',BLUE='#4a90d9',GREY='#9aa0a6';
-  const STATUS=[[/out\s*of\s*control|^\s*OC\s*$/i,RED,'Out of Control'],[/being\s*held|^\s*BH\s*$/i,YELLOW,'Being Held'],[/under\s*control|^\s*UC\s*$/i,GREEN,'Under Control'],[/turned\s*over|^\s*TO\s*$/i,GREY,'Turned Over'],[/extinguish|^\s*EX\s*$/i,GREY,'Extinguished'],[/assistance\s*ended|ended/i,GREY,'Assistance Ended']];
-  const NOT_ACTIVE=new Set(['Turned Over','Extinguished','Assistance Ended']);
-  function statusOf(p){ let raw=p.FIRE_STATUS||p.fire_status||''; if(!raw) for(const k of Object.keys(p)) if(/status/i.test(k)&&typeof p[k]==='string'&&p[k].trim()){raw=p[k];break;} raw=String(raw); for(const [re,c,l] of STATUS) if(re.test(raw)) return {colour:c,label:l,known:true}; return {colour:GREY,label:raw||'Active',known:false}; }
-  const lookOf=(kind,st)=>kind==='Mutual aid'?[PURPLE,st.known?st.colour:null]:kind==='Municipal'?[BLUE,GREY]:[st.known?st.colour:RED,null];
-  const lineOf=(kind,st)=>kind==='Mutual aid'?PURPLE:kind==='Municipal'?BLUE:(st.known?st.colour:RED);
-  function fireNumber(p){ for(const k of Object.keys(p)) if(/^(FIRE_?NUMBER|FIRE_?NUM|FIRE_?ID|FIRE_?NAME|LABEL|NAME)$/i.test(k)&&p[k]) return String(p[k]); return ''; }
-  function flameSvg(flame,ring){
-    const fl=(sc,ox,oy)=>'<g transform="translate('+ox+' '+oy+') scale('+sc+')"><path d="M17 2 C19 9 27 13 27 24 A10 10 0 0 1 7 24 C7 18 10 15 12 11 C13 15 15 17 17 17 C16 12 15 7 17 2 Z" fill="'+flame+'" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round"/><path d="M17 20 C18 23 21 25 21 28 A4 4 0 0 1 13 28 C13 25 15 24 17 20 Z" fill="#fff" fill-opacity="0.6"/></g>';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 36 36">'+(ring?'<circle cx="18" cy="18" r="16.5" fill="'+ring+'" stroke="#1a1a1a" stroke-width="2"/>'+fl(0.78,4.7,2.2):fl(1,1,0))+'</svg>';
-  }
-  const SKIP=/^(OBJECTID|FID|GLOBALID|SHAPE.*|Shape.*|created_.*|last_edited_.*|.*_GUID)$/i;
-  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  function fmtVal(k,v){ if(v===null||v===undefined||v==='') return null; if(typeof v==='number'&&v>1e11&&v<1e13&&/date|time|_dt$|detect|start|out_|ext/i.test(k)) return new Date(v).toLocaleString([],{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); if(typeof v==='number') return (Math.round(v*100)/100).toLocaleString(); return String(v); }
-  function popupHtml(f){
-    const rows=Object.keys(f.props).filter(k=>!SKIP.test(k)&&!/status/i.test(k)).map(k=>[k,fmtVal(k,f.props[k])]).filter(r=>r[1]!==null).slice(0,12)
-      .map(([k,v])=>'<div><span style="color:#8a8aa0;">'+esc(k.replace(/_/g,' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()))+'</span> '+esc(v)+'</div>').join('');
-    return '<div style="font-family:monospace;font-size:11px;min-width:180px;"><div style="font-weight:700;font-size:13px;color:#fff;">Wildfire '+esc(f.num||'')+'</div>'
-      +'<div style="margin:2px 0 4px;"><b style="color:'+(f.st.known?f.st.colour:'#ccc')+';">'+esc(f.st.label)+'</b> · '+esc(f.kind)+'</div>'+rows
-      +'<div style="margin-top:6px;"><a href="https://www.google.com/maps?q='+f.lat.toFixed(5)+','+f.lon.toFixed(5)+'&t=k" target="_blank" style="color:#88ccff;font-size:10px;text-decoration:none;">🗺 Open in Google Maps</a></div>'
-      // Airplot: jumps to the fire (by its position), named after it, with the wildfire layer switched on
-      +'<div style="margin-top:2px;"><a href="https://airplot.net/main.html?modeFolder=liveflight&mode=jump&lat='+f.lat.toFixed(5)+'&lon='+f.lon.toFixed(5)+'&label='+encodeURIComponent('Wildfire '+(f.num||''))+'&fires=1" target="_blank" rel="noopener" style="color:#88ccff;font-size:10px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">'
-      +'<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Open in Airplot (traffic + fires here)</a></div>'
-      +'<div style="color:#8a8aa0;font-size:9px;margin-top:4px;">Alberta Wildfire (Government of Alberta)</div></div>';
-  }
-  async function getJson(u){ const r=await fetch(u,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
-  async function query(svc,layer){ const j=await getJson(BASE+svc+'/FeatureServer/'+layer+'/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=4000'); if(j&&j.error) throw new Error(j.error.message||'query error'); return (j&&j.features)||[]; }
-  const polyCache={};
-  async function polyLayers(svc){ if(polyCache[svc]) return polyCache[svc]; let out=[]; try{ const j=await getJson(BASE+svc+'/FeatureServer?f=json'); out=(j.layers||[]).filter(l=>/polygon/i.test(l.geometryType||'')).map(l=>l.id); }catch(e){} return (polyCache[svc]=out); }
-  map.createPane('fires'); map.getPane('fires').style.zIndex=668; // above stations / airports and the lightning panes
-  window._fireMarkers=[];
-  const layer=L.layerGroup();
-  let on=false, busy=false, loadedAt=0, timer=null, lastCount=0;
-  const btn=document.getElementById('fires-btn');
-  // top-bar button (🔥): lit (active) while shown; its text (wide screens) and tooltip carry the count
-  function setBtn(t){ if(!btn) return; btn.classList.toggle('active',on); const tx=document.getElementById('fires-btn-text'); if(tx) tx.textContent=' '+t; btn.title='Active Alberta wildfires - '+(on?t+' (tap to hide)':'hidden (tap to show)'); }
-  async function load(){
-    if(!on||busy) return; busy=true; setBtn('Fires …');
-    try{
-      const items=[], newMarkers=[]; let errs=0, count=0;
-      for(const src of SOURCES){
-        let feats=[]; try{ feats=await query(src.svc,src.layer); }catch(e){ errs++; continue; }
-        feats.forEach(f=>{
-          const g=f.geometry,p=f.properties||{}; if(!g) return;
-          const st=statusOf(p); if(NOT_ACTIVE.has(st.label)) return;
-          let lon,lat;
-          if(g.type==='Point') [lon,lat]=g.coordinates; else if(g.type==='MultiPoint'&&g.coordinates[0]) [lon,lat]=g.coordinates[0];
-          else if(g.type==='Polygon'||g.type==='MultiPolygon'){ const ring=g.type==='Polygon'?g.coordinates[0]:(g.coordinates[0]||[])[0]; if(!ring||!ring.length) return; lon=ring.reduce((a,c)=>a+c[0],0)/ring.length; lat=ring.reduce((a,c)=>a+c[1],0)/ring.length; }
-          else return;
-          if(!isFinite(lat)||!isFinite(lon)) return;
-          const fire={lat,lon,props:p,kind:src.kind,st,num:fireNumber(p)}, look=lookOf(src.kind,st);
-          const fi=newMarkers.length;
-          const m=L.marker([lat,lon],{pane:'fires',bubblingMouseEvents:false,icon:L.divIcon({className:'fire-ico',html:'<div data-fi="'+fi+'" style="width:26px;height:26px;cursor:pointer;">'+flameSvg(look[0],look[1])+'</div>',iconSize:[26,26],iconAnchor:[13,13]})});
-          m.bindPopup(popupHtml(fire),{maxWidth:260,pane:'popupPane'}); if(fire.num) m.bindTooltip(fire.num,{direction:'bottom',offset:[0,10],className:''});
-          // the map's own click (zone / lightning popups) must not replace this one
-          m.on('click',()=>{ try{ _markerClickHandledAt=Date.now(); }catch(e){} });
-          newMarkers.push(m);
-          items.push(m); count++;
-        });
-        for(const lid of await polyLayers(src.svc)){
-          let polys=[]; if(lid===src.layer) polys=feats; else try{ polys=await query(src.svc,lid); }catch(e){ continue; }
-          polys.forEach(f=>{ const g=f.geometry,p=f.properties||{}; if(!g||!/Polygon/.test(g.type)) return; const st=statusOf(p); if(NOT_ACTIVE.has(st.label)) return;
-            const c=lineOf(src.kind,st); const gj=L.geoJSON(g,{pane:'fires',style:{color:c,weight:2,fillColor:c,fillOpacity:0.18}});
-            gj.on('click',()=>{ try{ _markerClickHandledAt=Date.now(); }catch(e){} }); const ctr=gj.getBounds().getCenter(); gj.bindPopup(popupHtml({lat:ctr.lat,lon:ctr.lng,props:p,kind:src.kind+' (outline)',st,num:fireNumber(p)}),{maxWidth:260}); items.unshift(gj); });
-        }
-      }
-      if(errs===SOURCES.length){ setBtn('Fires ✕'); return; } // nothing reachable: keep what is shown
-      layer.clearLayers(); items.forEach(i=>layer.addLayer(i)); window._fireMarkers=newMarkers;
-      loadedAt=Date.now(); lastCount=count; setBtn('Fires ('+count+')');
-    } finally { busy=false; }
-  }
-  function setOn(v){
-    on=v;
-    if(on){ layer.addTo(map); if(Date.now()-loadedAt>5*60000) load(); else setBtn('Fires ('+lastCount+')'); if(!timer) timer=setInterval(load,5*60000); }
-    else { map.removeLayer(layer); clearInterval(timer); timer=null; setBtn('Fires'); }
-  }
-  if(btn) btn.addEventListener('click',()=>setOn(!on));
-  setOn(true); // on at every start (tap Fires to hide them)
-})();
-</script>
-<script>
-// (2026-12-01, CN) UPPER AIR STATIONS - the LLJ / sounding map (https://ngsmetadvisor.github.io/UAanalysis/llj_obs/) laid
-// over this map: the same symbols (left half 00Z, right half 12Z; green = sounding in, grey = missing), the same labels
-// (peak wind below 800 mb, CB / TCU, CAPE / MU CAPE, the run time) and tooltips; click a half-circle -> the tephigram / CAPE
-// and wind-profile charts of both runs in a new tab, as on that page. Read from the published page itself when the
-// "Upper Air stations" layer is turned on - off each time the page opens (about 12 MB, once per visit - it carries the charts); until it arrives, or if it can't
-// be read, the stations show as plain blue symbols from the fixed list below (no status, no charts).
-(function () {
-  const SRC = 'https://ngsmetadvisor.github.io/UAanalysis/llj_obs/index.html', KEY = 'tsraUaStations';
-  const UA = [["CYLT","Alert",82.5,-62.33],["CYEU","Eureka",79.98,-85.93],["YUX","Hall Beach",68.77,-81.23],["YRB","Resolute Bay",74.72,-94.98],["YCB","Clyde River",70.49,-68.52],["CYFB","Iqaluit",63.75,-68.53],["YBK","Baker Lake",64.3,-96.0],["CYRK","Rankin Inlet",62.82,-92.12],["CYVP","Kuujjuaq",58.1,-68.42],["YYR","Goose Bay",53.31,-60.36],["CYHZ","Yarmouth",43.83,-66.08],["CYBG","Bagotville",48.33,-70.99],["CYMX","Maniwaki",46.37,-75.98],["CYTL","Big Trout Lake",53.82,-89.87],["YYQ","Churchill",58.75,-94.07],["YQD","The Pas",53.97,-101.1],["WSE","Stoney Plain",53.55,-114.11],["YSM","Fort Smith",60.02,-111.96],["YVQ","Norman Wells",65.28,-126.8],["YXY","Whitehorse",60.72,-135.07],["YYE","Fort Nelson",58.84,-122.6],["YEV","Inuvik",68.3,-133.48],["ZXS","Prince George",53.88,-122.68],["WLW","Vernon",50.24,-119.29],["YZT","Port Hardy",50.68,-127.37],["OME","Nome",64.5,-165.43],["BET","Bethel",60.78,-161.8],["MCG","McGrath",62.97,-155.62],["FAI","Fairbanks",64.82,-147.87],["ANC","Anchorage",61.17,-150.02],["AKN","King Salmon",58.68,-156.65],["PACD","Cold Bay",55.2,-162.73],["PADQ","Kodiak",57.75,-152.5],["ANN","Annette Island",55.03,-131.57],["YAK","Yakutat",59.52,-139.67],["SLE","Salem",44.91,-123.01],["UIL","Quillayute WA",47.95,-124.55],["SLC","Salt Lake City UT",40.77,-111.97],["BOI","Boise ID",43.57,-116.22],["EKO","Elko NV",40.87,-115.73],["KOAK","Oakland CA",37.73,-122.22],["MFR","Medford OR",42.37,-122.87],["GGW","Glasgow",48.21,-106.62],["RIW","Riverton WY",43.07,-108.48],["KGJT","Grand Junction CO",39.12,-108.53],["KFGZ","Flagstaff AZ",35.23,-111.82],["KVEF","Las Vegas NV",36.08,-115.17],["KABQ","Albuquerque NM",35.05,-106.62],["BIS","Bismarck ND",46.77,-100.75],["ABR","Aberdeen SD",45.45,-98.42],["RAP","Rapid City SD",44.07,-103.22],["KDDC","Dodge City KS",37.77,-99.97],["KTOP","Topeka KS",39.07,-95.63],["KAMA","Amarillo TX",35.22,-101.72],["OUN","Norman OK",35.18,-97.43],["KMAF","Midland TX",31.95,-102.18],["FWD","Fort Worth TX",32.84,-97.3],["KDRT","Del Rio TX",29.37,-100.92],["KCRP","Corpus Christi TX",27.77,-97.5],["INL","International Falls MN",48.57,-93.38],["MPX","Minneapolis MN",44.85,-93.57],["LBF","North Platte NE",41.13,-100.68],["KILX","Lincoln IL",40.15,-89.33],["KDVN","Davenport IA",41.62,-90.58],["KSGF","Springfield MO",37.23,-93.38],["KBUF","Buffalo NY",42.93,-78.73],["KGYX","Gray ME",43.9,-70.25],["KSHV","Shreveport LA",32.45,-93.82],["KLCH","Lake Charles LA",30.12,-93.22],["KLIX","New Orleans LA",30.33,-89.82],["PHTO","Hilo",19.72,-155.05],["PHLI","Lihue",21.99,-159.34]]; // [id, name, lat, lon] - the fallback list (from that page, 2026-12-01)
-  let LG = null, live = null, png = null, loading = null, on = false, when = '';
-  const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // the status goes in the button's tip; the button reads "UA…" while the page is loading and "UA ⚠" if it could not be read
-  const st = (txt, col) => { const b = $('ua-toggle'); if (!b) return; b.title = 'Upper air stations (LLJ / sounding map)' + (txt ? ' - ' + txt : '');
-    const t = b.querySelector('.tb-text'); if (t) t.textContent = ' UA' + (/^loading/.test(txt || '') ? '…' : col === '#b00' ? ' ⚠' : ''); };
-  // the published page -> [{ lat, lon, html, size, anchor, tip }] + the charts { "Name|00Z|PROFILE": base64, ... }
-  function parse(s) {
-    const out = [], parts = s.split('L.marker(').slice(1);
-    for (const t of parts) {
-      const ll = t.match(/^\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]/), hm = t.match(/"html"\s*:\s*("(?:[^"\\]|\\.)*")/); if (!ll || !hm) continue;
-      const sz = t.match(/"iconSize"\s*:\s*\[\s*(\d+)\s*,\s*(\d+)\s*\]/), an = t.match(/"iconAnchor"\s*:\s*\[\s*(\d+)\s*,\s*(\d+)\s*\]/), tp = t.match(/bindTooltip\(\s*`([\s\S]*?)`/);
-      let html; try { html = JSON.parse(hm[1]); } catch (e) { continue; }
-      out.push({ lat: +ll[1], lon: +ll[2], html: html.replace(/openSoundingBoth\(/g, 'uaOpenSounding('), size: sz ? [+sz[1], +sz[2]] : [26, 26], anchor: an ? [+an[1], +an[2]] : [13, 13], tip: tp ? tp[1] : '' });
-    }
-    let charts = {}; const i = s.indexOf('var pngData = ');
-    if (i >= 0) { const j = s.indexOf('};', i); try { charts = JSON.parse(s.slice(i + 14, j + 1)); } catch (e) { } }
-    const d = s.match(/<b>Data date:<\/b>\s*([^<]*)/); when = d ? d[1].trim() : '';
-    return { st: out, charts };
-  }
-  function load() {
-    if (loading) return loading; st('loading the soundings…'); document.body.classList.add('ua-loading'); // (2026-12-02, CN) balls not clickable until loaded
-    loading = fetch(SRC, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(s => {
-      const P = parse(s); if (!P.st.length) throw new Error('no stations found in the page');
-      live = P.st; png = P.charts; if (LG) LG.remove(); LG = null; document.body.classList.remove('ua-loading'); if (on) show(true);
-      st((when ? 'data ' + when + ' · ' : '') + 'left 00Z / right 12Z, green = in · click a ball for the charts');
-    }).catch(e => { loading = null; document.body.classList.remove('ua-loading'); st('could not read the sounding page (' + (e.message || e) + ') - stations only', '#b00'); });
-    return loading;
-  }
-  // the charts of both runs side by side in a new tab (as the LLJ page's openSoundingBoth)
-  window.uaOpenSounding = function (k) {
-    if (!png) { window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener'); return; }
-    const col = run => { let h = '<h3 style="font-family:sans-serif;margin:4px 0">' + run + '</h3>', any = false;
-      [['PROFILE', 'Tephigram / CAPE'], ['WINDS', 'Wind Speed Profile']].forEach(([t, lab]) => { const b = png[k + '|' + run + '|' + t];
-        if (b) { any = true; h += '<div style="font-family:sans-serif;font-size:12px;font-weight:bold;margin-top:6px">' + lab + '</div><img src="data:image/png;base64,' + b + '" style="max-width:100%">'; } });
-      return h + (any ? '' : '<div style="font-family:sans-serif;font-size:13px;color:#888;padding:20px 0">Not available</div>'); };
-    const w = window.open(''); if (!w) { alert('The browser blocked the new tab - allow pop-ups for this page.'); return; }
-    w.document.write('<title>' + esc(k) + ' · soundings</title><div style="display:flex;flex-direction:row;width:100%">'
-      + '<div style="flex:1;padding:8px;box-sizing:border-box">' + col('00Z') + '</div><div style="width:1px;background:#ccc"></div>'
-      + '<div style="flex:1;padding:8px;box-sizing:border-box">' + col('12Z') + '</div></div>'); w.document.close();
-  };
-  const plain = '<svg width="20" height="20" viewBox="0 0 22 22"><path d="M11,11 L11,1 A10,10 0 0,0 11,21 Z" fill="#6baed6" stroke="#333" stroke-width="0.7"/><path d="M11,11 L11,21 A10,10 0 0,0 11,1 Z" fill="#6baed6" stroke="#333" stroke-width="0.7"/></svg>';
-  // (2026-12-01, CN) the least important layer: its own pane, under the stations, airports, fires, strikes, alert circles and GPS
-  // (z 450: above only the base map, radar, zones and alert areas)
-  function uaPane() { if (!map.getPane('uaStations')) { const p = map.createPane('uaStations'); p.style.zIndex = 450; } return 'uaStations'; }
-  // a tap on a ball opens its charts - checked straight from the screen, before the map's own click (which would open the zone
-  // under it instead). Only when nothing of another layer lies on top of the ball at that spot.
-  function uaTap() {
-    const C = map.getContainer(); if (C._uaTap) return; C._uaTap = true;
-    C.addEventListener('click', e => {
-      if (!on || !document.elementsFromPoint) return;
-      const hits = document.elementsFromPoint(e.clientX, e.clientY), i = hits.findIndex(el => el.closest && el.closest('.ua-stn'));
-      if (i < 0) return;
-      if (document.body.classList.contains('ua-loading')) { e.stopPropagation(); e.preventDefault(); return; } // (still loading: the tap does nothing)
-      const above = hits.slice(0, i).some(el => el.tagName !== 'CANVAS' && !(el.closest && el.closest('.ua-stn')) && !(el.classList && el.classList.contains('leaflet-tooltip'))); // (the full-map canvases of drawn layers don't count - only a marker or label really on top)
-      if (above) return; // (another layer's marker or label is on top here - let it have the tap)
-      const st = hits[i].closest('.ua-stn'), el = hits[i].closest('[onclick]') || st.querySelector('[onclick]'), m = /uaOpenSounding\('([^']*)'\)/.exec(el ? el.getAttribute('onclick') : '');
-      e.stopPropagation(); e.preventDefault();
-      let mk = null; if (LG) LG.eachLayer(x => { if (x._icon === st) mk = x; });
-      if (mk) uaPopup(mk); else if (m) window.uaOpenSounding(m[1]); else window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener');
-    }, true);
-  }
-  // (2026-12-02, CN) a tap on a ball: a small box with its name, the charts and its spot in Google Maps
-  function uaPopup(mk) {
-    const ll = mk.getLatLng(), k = mk._uaKey || '', nm = mk._uaName || 'Upper air station';
-    const a = 'color:#88ccff;font-size:11px;text-decoration:none;display:block;margin-top:3px;';
-    const charts = k ? '<a href="#" style="' + a + '" onclick="uaOpenSounding(\'' + k.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;') + '\');return false;">📈 Sounding charts (00Z / 12Z)</a>'
-      : '<a href="https://ngsmetadvisor.github.io/UAanalysis/llj_obs/" target="_blank" rel="noopener" style="' + a + '">📈 LLJ / sounding page</a>';
-    L.popup({ maxWidth: 240 }).setLatLng(ll).setContent('<div style="font-family:monospace;font-size:11px;line-height:1.7;color:#ccc;min-width:160px;">'
-      + '<div style="font-size:13px;font-weight:700;color:#9fd3ff;margin-bottom:3px;">🎈 ' + esc(nm) + '</div>'
-      + '<div><span style="color:#666;">Lat&nbsp;&nbsp;</span>' + ll.lat.toFixed(2) + '°&nbsp;&nbsp;<span style="color:#666;">Lon&nbsp;&nbsp;</span>' + ll.lng.toFixed(2) + '°</div>'
-      + charts + '<a href="https://www.google.com/maps?q=' + ll.lat.toFixed(5) + ',' + ll.lng.toFixed(5) + '&t=k" target="_blank" rel="noopener" style="' + a + '">🗺 Open in Google Maps</a></div>').openOn(map);
-  }
-  window.uaShowPopup = mk => { if (document.body.classList.contains('ua-loading')) return; uaPopup(mk); };
-  // the station's name: from the fixed list (nearest within ~0.5°), else the first bold text of its tip
-  function uaName(lat, lon, tip) {
-    let best = null, bd = 0.5; UA.forEach(([id, nm, la, lo]) => { const d = Math.hypot(la - lat, (lo - lon) * Math.cos(lat * Math.PI / 180)); if (d < bd) { bd = d; best = nm; } });
-    if (best) return best; const b = /<b>([^<]+)<\/b>/.exec(tip || ''); return b ? b[1].trim() : '';
-  }
-  // its name shown on the map just above the ball (above the whole icon, so the page's own labels under it stay clear)
-  function nameTag(lat, lon, nm, anchorY) {
-    return L.marker([lat, lon], { pane: uaPane(), interactive: false, keyboard: false,
-      icon: L.divIcon({ className: 'ua-name', html: esc(nm), iconSize: [150, 12], iconAnchor: [75, anchorY + 14] }) });
-  }
-  function show(v) {
-    on = v; if (typeof map === 'undefined') return; uaPane(); uaTap();
-    if (!LG) { const items = [];
-      if (live) live.forEach(q => { const nm = uaName(q.lat, q.lon, q.tip), km = /uaOpenSounding\('([^']*)'\)/.exec(q.html);
-        const mk = L.marker([q.lat, q.lon], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: q.html, iconSize: q.size, iconAnchor: q.anchor }) }).bindTooltip(q.tip, { sticky: true });
-        mk._uaName = nm; mk._uaKey = km ? km[1] : ''; items.push(mk); if (nm) items.push(nameTag(q.lat, q.lon, nm, q.anchor[1])); });
-      else UA.forEach(([id, nm, la, lo]) => { const mk = L.marker([la, lo], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: plain, iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindTooltip('<b>' + esc(nm) + '</b> (' + id + ')<br><span style="color:#666">sounding status loading…</span>', { sticky: true });
-        mk._uaName = nm; items.push(mk, nameTag(la, lo, nm, 10)); });
-      LG = L.layerGroup(items); }
-    if (v) { LG.addTo(map); if (!live) load(); } else LG.remove();
-    const b = $('ua-toggle'); if (b) b.classList.toggle('active', v);
-  }
-  function init() {
-    const b = $('ua-toggle'); if (!b || typeof map === 'undefined') { setTimeout(init, 300); return; }
-    show(false); st(''); // (2026-12-01, CN) always off when the page opens - turn it on from Layers when wanted
-    b.addEventListener('click', () => { show(!on); if (on && live) st((when ? 'data ' + when + ' · ' : '') + 'left 00Z / right 12Z, green = in · click a ball for the charts'); });
-  }
-  init();
-})();
-</script>
-<style>
-/* (2026-12-01, CN) round buttons for the top bar, typed station search, the Alberta strikes + warnings/watches panels as one */
-/* (2026-12-01, CN) the top bar folded into round buttons ("balls"): lower right = Layers (opens a column of layer balls) and,
-   under it, Storm tracking (the radar / storm panel); lower left = GPS (find me), Map (basemap), Compass */
-#toolbar { display: none !important; }
-:root { --ball-b: 60px; }
-.ap-col { position: fixed; z-index: 1600; display: flex; flex-direction: column; gap: 10px; align-items: center; bottom: var(--ball-b); }
-#ball-r { right: 12px; align-items: flex-end; } #ball-l { left: 12px; }
-.ap-ball { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; border-radius: 50% !important; padding: 0 !important;
-  display: flex !important; align-items: center !important; justify-content: center !important; position: relative; flex-shrink: 0;
-  background: rgba(8,8,18,0.92) !important; border: 1px solid rgba(255,255,255,0.25) !important; color: #ddd !important; font-size: 19px !important;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: pointer; backdrop-filter: blur(6px); line-height: 1; font-family: 'Courier New', monospace; }
-.ap-ball .tb-icon { font-size: 19px; line-height: 1; display: flex; align-items: center; justify-content: center; }
-.ap-ball .tb-icon svg { width: 17px; height: 17px; }
-.ap-ball .tb-text { display: none !important; }
-.ap-ball.ap-hide { display: none !important; }
-#basemap-btn.ap-ball .tb-icon { display: none !important; }
-#basemap-btn.ap-ball::before { content: ''; width: 22px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dddddd' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z'/%3E%3Cpath d='M9 4v13.5M15 6.5V20'/%3E%3C/svg%3E") center / contain no-repeat; } /* a folded-map icon; the page's own Dark / White / Sat emoji hidden */
-.ap-ball.cd-btn { overflow: visible !important; } .ap-ball.cd-btn::after { border-radius: 22px; } /* (the Alerts countdown fill stays inside the ball; its name tag is not clipped) */
-.ap-ball.active { background: rgba(60,52,8,0.95) !important; border-color: #ffdd00 !important; color: #ffdd00 !important; }
-#gps-btn.ap-ball.active { background: rgba(0,60,36,0.95) !important; border-color: #00ff96 !important; color: #00ff96 !important; }
-#gps-btn.ap-ball.searching { border-color: #ffaa00 !important; color: #ffaa00 !important; }
-#zone-toggle.ap-ball.active { background: rgba(70,38,0,0.95) !important; border-color: #ff8c00 !important; color: #ff8c00 !important; }
-#layers-ball.open, #storm-ball.open { border-color: #fff !important; color: #fff !important; background: rgba(40,40,60,0.95) !important; }
-.ap-ball .lm-n { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; border-radius: 9px; background: #ffdd00; color: #111; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
-/* the layer column: opens upward over the Layers ball, the names as tags to the left */
-#ball-list { display: none; flex-direction: column; gap: 8px; align-items: center; }
-#ball-list.open { display: flex; }
-#ball-list { align-items: flex-end; }
-.ap-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.ap-tag { white-space: nowrap; cursor: pointer; background: rgba(8,8,18,0.92); border: 0.5px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 3px 9px; font-size: 12px; color: #ddd; font-family: 'Courier New', monospace; box-shadow: 0 1px 5px rgba(0,0,0,0.4); }
-.ap-row.on .ap-tag { color: #ffdd00; border-color: rgba(255,220,0,0.5); }
-.ap-tag i { font-style: normal; color: #777; } .ap-tag b { color: #ffdd00; }
-#layers-ball .tb-icon svg { width: 22px; height: 22px; }
-#ball-l .ap-ball::after { content: attr(data-tag); position: absolute; left: 52px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none; display: none;
-  background: rgba(8,8,18,0.92); border: 0.5px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 3px 8px; font-size: 12px; color: #ddd; }
-@media (hover: hover) { #ball-l .ap-ball:hover::after { display: block; } }
-/* the storm-tracking (radar) panel: closed until its ball is pressed, then just left of the right-hand balls */
-body.rp-closed #radar-panel { display: none !important; }
-#radar-panel { top: auto !important; bottom: var(--ball-b) !important; right: 66px !important; }
-/* mobile: sit above BOTH ball columns (left column = 3 balls ~152px tall) so no ball covers the panel's left button */
-@media (max-width: 600px) {
-  /* compact box, bottom-middle between the two ball columns (not above the GPS ball); width shrinks to its content */
-  #radar-panel { left: 50% !important; right: auto !important; transform: translateX(-50%); width: fit-content !important; max-width: calc(100vw - 124px) !important;
-    bottom: calc(var(--ball-b) - 6px) !important; padding: 3px 6px !important; gap: 3px !important; }
-  #radar-controls { display: flex !important; } /* middle row (frame balls etc.) is always shown - not collapsible */
-  #radar-options-btn { display: none !important; }
-  #radar-panel-row { flex-wrap: wrap !important; overflow: visible !important; gap: 4px !important; justify-content: center; }
-  #radar-top-row { gap: 3px !important; justify-content: center; flex-wrap: wrap !important; overflow: visible !important; }
-  #radarStatus, #radar-max-count-badge { display: none !important; } /* descriptive text: not needed on mobile */
-  #radar-max-toggle { padding: 2px 6px !important; }
-  #anim-balls { gap: 2px !important; }
-  #anim-balls .ab { width: 8px; height: 8px; }
-    #anim-time-label { min-width: 0 !important; font-size: 9px !important; }
-}
-#anim-play-btn, #radar-opacity { display: none !important; } /* play/pause + radar opacity removed */
-#anim-line { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; } /* balls + time + speed always on one line */
-#anim-line > * { flex-shrink: 0; }
-#anim-time-label { min-width: 0 !important; }
-@media (max-width: 600px) { #anim-line { flex-basis: 100%; justify-content: center; } } /* play/pause removed - tap a ball to pause, tap the current ball again to resume */
-
-/* dark, thin scrollbars everywhere instead of the browser's white default */
-html { color-scheme: dark; }
-#status, #ab-panel, #ab-alerts-panel, #ab-alerts-list, #zone-list, #station-finder, #stn-search-list, #ecFcBody, #radar-top-row, #radar-panel-row {
-  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent;
-}
-#status::-webkit-scrollbar, #ab-panel::-webkit-scrollbar, #ab-alerts-list::-webkit-scrollbar, #station-finder::-webkit-scrollbar, #stn-search-list::-webkit-scrollbar { width: 3px; height: 3px; }
-#status::-webkit-scrollbar-thumb, #ab-panel::-webkit-scrollbar-thumb, #ab-alerts-list::-webkit-scrollbar-thumb, #station-finder::-webkit-scrollbar-thumb, #stn-search-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 2px; }
-
-/* radar button rows scroll by swipe only - no visible scrollbar (the thin-scrollbar rule above must not apply to them) */
-#radar-top-row, #radar-panel-row, #radar-panel { scrollbar-width: none !important; -ms-overflow-style: none !important; }
-#radar-top-row::-webkit-scrollbar, #radar-panel-row::-webkit-scrollbar, #radar-panel::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
-/* --ap-top / --ap-left: moved by keepClear() so nothing sits over the weather warning banner or its minimised pill */
-:root { --ap-top: 0px; --ap-left: 0px; }
-#mobile-combo-bar { top: calc(8px + var(--ap-top) + env(safe-area-inset-top, 0px)) !important; left: calc(10px + var(--ap-left)) !important; }
-#ab-panel { top: calc(10px + var(--ap-top) + env(safe-area-inset-top, 0px)); }
-#precip-legend { left: 66px !important; }
-#stn-search-wrap { position: relative; display: flex; align-items: center; }
-#stn-search { background: rgba(8,8,18,0.9); border: 0.5px solid rgba(255,255,255,0.2); color: #ccc; font-size: 16px; border-radius: 6px;
-  padding: 3px 42px 3px 6px; font-family: monospace; width: 190px; outline: none; }
-#stn-search:focus { border-color: #00ff96; color: #fff; }
-#stn-search::placeholder { color: #888; }
-#stn-search::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
-#stn-search-x { position: absolute; right: 24px; cursor: pointer; color: #888; font-size: 12px; display: none; }
-#stn-search-dd { position: absolute; right: 2px; width: 20px; text-align: center; cursor: pointer; color: #aaa; font-size: 13px; }
-#stn-search-dd:hover { color: #00ff96; }
-#stn-search-list { position: fixed; z-index: 3000; display: none; min-width: 240px; max-width: 80vw; max-height: 45vh; overflow-y: auto;
-  background: rgba(8,8,18,0.97); border: 0.5px solid rgba(0,255,150,0.35); border-radius: 8px; padding: 3px 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.45); }
-#stn-search-list div { padding: 5px 9px; font-size: 13px; color: #ccc; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: monospace; }
-#stn-search-list div b { color: #00ff96; font-weight: 700; }
-#stn-search-list div.hi, #stn-search-list div:hover { background: rgba(0,255,150,0.15); color: #fff; }
-#stn-search-list .none { color: #777; cursor: default; }
-@media (min-width: 601px) { #stn-search { font-size: 13px; } }
-@media (max-width: 600px) { #stn-search-wrap { flex: 1; min-width: 0; } #stn-search { width: 100%; } }
-
-/* desktop: AB Warnings/Watches lives INSIDE the Alberta Strikes panel as its second section - one box, one padding, one style */
-#ab-panel #ab-alerts-panel { position: static !important; top: auto !important; right: auto !important; left: auto !important; width: auto !important;
-  min-width: 0 !important; max-width: none !important; background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important;
-  margin: 8px 0 0 !important; backdrop-filter: none !important; box-shadow: none !important; font-size: 11px !important; color: #888 !important; }
-#ab-panel #ab-alerts-panel .title { font-size: 10px !important; letter-spacing: 0.08em !important; color: #ff6b5b !important; margin-bottom: 5px !important;
-  border-bottom: 0.5px solid rgba(255,107,91,0.25) !important; padding-bottom: 4px !important; }
-#ab-panel #ab-alerts-collapse-btn { font-size: 12px !important; color: #ff6b5b !important; }
-#ab-panel #ab-alerts-total-row { margin-bottom: 4px !important; }
-#ab-panel #ab-alerts-total-row span[style*="font-size:12px"], #ab-panel #ab-alerts-total-row span[style*="font-size:11px"] { font-size: 9px !important; }
-#ab-panel #ab-alerts-list { max-height: 300px !important; }
-#ab-panel #ab-alerts-list [style*="font-size:13px"], #ab-panel #ab-alerts-list [style*="font-size:12px"] { font-size: 11px !important; }
-#ab-panel #ab-alerts-list > div { padding-top: 2px !important; padding-bottom: 2px !important; }
-body.abm #ab-panel { min-width: 300px; max-width: 420px; }
-#ab-panel, #ab-panel *, #ab-alerts-panel, #ab-alerts-panel * { font-family: monospace !important; } /* one font for both parts: the warnings part's (the browser's own monospace - Menlo on a Mac) */
-</style>
-<script>
-(function () {
-  const $ = id => document.getElementById(id);
-
-  // ── 1) BALLS: every button of the old top bar becomes a round button. The buttons themselves are moved (not copied), so
-  // all their own behaviour stays - tap, long-press, right-click, the on / off look, the page re-labelling them.
-  const LAYERS = ['zone-toggle', 'ec-lightning-toggle', 'station-toggle', 'ua-toggle', 'airport-toggle', 'alerts-toggle', 'fires-btn', 'radar-toggle']; // (CN's order; Radar, not on the list, last)
-  function balls() {
-    if ($('ball-r')) return;
-    const R = document.createElement('div'); R.id = 'ball-r'; R.className = 'ap-col';
-    const Lc = document.createElement('div'); Lc.id = 'ball-l'; Lc.className = 'ap-col';
-    const list = document.createElement('div'); list.id = 'ball-list';
-    const mk = (id, icon, title) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'ap-ball'; b.title = title; b.innerHTML = '<span class="tb-icon">' + icon + '</span>'; return b; };
-    const lb = mk('layers-ball', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 21 7l-9 4.5L3 7z" fill="currentColor" fill-opacity=".25"/><path d="M3 11.5l9 4.5 9-4.5"/><path d="M3 16l9 4.5 9-4.5"/></svg>', 'Layers - tap to show / hide the layer buttons'); lb.insertAdjacentHTML('beforeend', '<span class="lm-n"></span>');
-    const sb = mk('storm-ball', '⛈', 'Storm tracking / radar panel - tap to open / close');
-    const TAG = { 'zone-toggle': 'Forecast zones', 'ec-lightning-toggle': 'Environment Canada lightning', 'station-toggle': 'RAWS stations', 'ua-toggle': 'Upper Air stations',
-      'airport-toggle': 'Tanker base', 'alerts-toggle': 'Weather warning / Alberta / Canada', 'fires-btn': 'Live wildfire in Alberta', 'radar-toggle': 'Radar' };
-    // each ball with its name beside it (the name is its own element, so the page re-labelling a button can't remove it; tapping the name = tapping the ball)
-    LAYERS.map($).filter(Boolean).forEach(b => { b.classList.add('ap-ball'); b.title = TAG[b.id] || b.title;
-      const row = document.createElement('div'), tag = document.createElement('span'); row.className = 'ap-row'; tag.className = 'ap-tag'; tag.innerHTML = '<span class="ap-txt"></span>'; const txt = tag.lastChild; txt.textContent = TAG[b.id] || '';
-      tag.addEventListener('click', e => { e.stopPropagation(); b.click(); }); row.append(tag, b); list.appendChild(row);
-      const sync = () => { row.classList.toggle('on', b.classList.contains('active'));
-        if (b.id === 'alerts-toggle') { let sc = ''; try { sc = alertsVisible ? alertsScope : ''; } catch (e) { }
-          txt.innerHTML = 'Weather warning / ' + (sc === 'AB' ? '<b>Alberta</b>' : '<i>Alberta</i>') + ' / ' + (sc === 'CA' ? '<b>Canada</b>' : '<i>Canada</i>'); }
-        if (b.id === 'ec-lightning-toggle') { let h = 0; try { h = ecLightningEnabled ? ecLightningWindowH : 0; } catch (e) { } // (2026-12-02, CN) same style as the weather warning: off -> 3hr -> 12hr
-          txt.innerHTML = 'Environment Canada lightning / ' + (h === 3 ? '<b>3hr</b>' : '<i>3hr</i>') + ' / ' + (h === 12 ? '<b>12hr</b>' : '<i>12hr</i>'); } };
-      new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }); sync(); });
-    R.append(list, lb, sb);
-    [['gps-btn', 'Find me'], ['basemap-btn', 'Map'], ['compass-menu-btn', 'Compass']].forEach(([id, tag]) => { const b = $(id); if (b) { b.classList.add('ap-ball'); b.dataset.tag = tag; Lc.appendChild(b); } });
-    document.body.append(R, Lc);
-    const bm = $('basemap-btn'); if (bm) { const t = () => { const x = (bm.querySelector('.tb-text') || {}).textContent; bm.dataset.tag = 'Map' + (x && x.trim() ? ' - ' + x.trim() : ''); bm.title = bm.dataset.tag + ' (tap to change)'; };
-      new MutationObserver(t).observe(bm, { childList: true, subtree: true, characterData: true }); t(); } // (the tag says which map is on)
-    // the bottom of the columns: just above the status bar
-    const lift = () => { const st = $('status'), h = st && st.offsetHeight ? window.innerHeight - st.getBoundingClientRect().top : 30; document.documentElement.style.setProperty('--ball-b', Math.max(12, h + 12) + 'px'); };
-    lift(); window.addEventListener('resize', lift); setTimeout(lift, 500); setTimeout(lift, 2000);
-    if (window.ResizeObserver && $('status')) new ResizeObserver(lift).observe($('status'));
-    // Layers: open / close the column; the badge counts the layers that are on
-    const btns = LAYERS.map($).filter(Boolean), count = () => { const n = btns.filter(b => b.classList.contains('active')).length, e = lb.querySelector('.lm-n'); e.textContent = n || ''; e.style.display = n ? '' : 'none'; };
-    new MutationObserver(count).observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] }); count();
-    const openL = v => { list.classList.toggle('open', v); lb.classList.toggle('open', v); };
-    lb.addEventListener('click', e => { e.stopPropagation(); openL(!list.classList.contains('open')); });
-    document.addEventListener('pointerdown', e => { if (list.classList.contains('open') && !R.contains(e.target)) openL(false); }, true);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') openL(false); });
-    // Storm tracking: the radar / storm panel, open at start
-    document.body.classList.remove('rp-closed'); sb.classList.add('open'); // default ON: panel open at start
-    sb.addEventListener('click', e => { e.stopPropagation(); const op = document.body.classList.toggle('rp-closed') === false; sb.classList.toggle('open', op); });
-    // the storm-tracking ball only while the radar is on (radar off: the ball and its panel go away)
-    const rt = $('radar-toggle'), rSync = () => { const on = !rt || rt.classList.contains('active'); sb.classList.toggle('ap-hide', !on);
-      if (!on) { document.body.classList.add('rp-closed'); sb.classList.remove('open'); } };
-    if (rt) new MutationObserver(rSync).observe(rt, { attributes: true, attributeFilter: ['class'] }); rSync();
-    // GPS = find me: off -> switch the GPS on (the first fix centres the map, as before); on -> centre on where you are now
-    const g = $('gps-btn');
-    let findMe = false;
-    try { const og = onGPSSuccess; onGPSSuccess = function (pos) { const out = og.apply(this, arguments); if (findMe && pos && pos.coords) { findMe = false; map.setView([pos.coords.latitude, pos.coords.longitude], Math.max(map.getZoom(), 10)); } return out; }; } catch (e) { }
-    if (g) g.addEventListener('click', e => { try { if (gpsActive && gpsMarker) { e.stopImmediatePropagation(); e.preventDefault(); const go = () => map.setView(gpsMarker.getLatLng(), Math.max(map.getZoom(), 10)); if (map._animatingZoom) map.once('zoomend', () => setTimeout(go, 0)); else go(); } /* (wait out a zoom already moving - Leaflet would put it back) */ else if (!gpsActive) findMe = true; } catch (er) { } }, true);
-    // the compass menu opened beside its ball (it used to drop down from the top bar)
-    const cp = $('compass-popup'), cb = $('compass-menu-btn');
-    if (cp && cb) new MutationObserver(() => { if (cp.style.display === 'none') return; const r = cb.getBoundingClientRect(), h = cp.offsetHeight;
-      const top = Math.max(8, Math.min(window.innerHeight - h - 8, r.bottom - h)), left = r.right + 10; if (cp.style.top !== top + 'px') { cp.style.position = 'fixed'; cp.style.top = top + 'px'; cp.style.left = left + 'px'; } })
-      .observe(cp, { attributes: true, attributeFilter: ['style'] });
-    // the page placed the radar panel under the top bar and the phone combo bar under the radar panel - now both have fixed places
-    try { positionToolbar = function () { try { if (typeof repositionOpenComboPanel === 'function') repositionOpenComboPanel(); } catch (e) { } }; } catch (e) { }
-    try { positionComboBar = function () { try { if (typeof repositionOpenComboPanel === 'function') repositionOpenComboPanel(); } catch (e) { } }; } catch (e) { }
-    $('toolbar') && ($('toolbar').style.display = 'none');
-  }
-
-  // ── 2) FIND STATION: type to search (ID or name, anywhere in it); ↑ ↓ Enter or tap a match. The old list stays (hidden)
-  // and is set and "changed" as before, so the green ring and the zoom work as they did.
-  function stationSearch() {
-    const sel = $('stationSelect'); if (!sel || $('stn-search')) return;
-    const w = document.createElement('div'); w.id = 'stn-search-wrap';
-    w.innerHTML = '<input id="stn-search" type="search" placeholder="Find Station" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"><span id="stn-search-x" title="Clear">✕</span><span id="stn-search-dd" title="Show all stations">▾</span><div id="stn-search-list"></div>';
-    sel.after(w); sel.style.display = 'none';
-    const inp = $('stn-search'), list = $('stn-search-list'), x = $('stn-search-x'); let hits = [], hi = -1;
-    document.body.appendChild(list); // (out of the status bar, which clips it) - placed over the box each time it opens
-    const place = () => { const r = w.getBoundingClientRect(); list.style.left = Math.max(6, Math.min(r.left, window.innerWidth - list.offsetWidth - 6)) + 'px'; list.style.bottom = (window.innerHeight - r.top + 4) + 'px'; };
-    const all = () => Array.from(sel.options).filter(o => o.value).map(o => ({ v: o.value, t: o.textContent }));
-    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const mark = (t, q) => { const i = t.toLowerCase().indexOf(q); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + q.length)) + '</b>' + esc(t.slice(i + q.length)); };
-    function show() {
-      const q = inp.value.trim().toLowerCase(); x.style.display = inp.value ? '' : 'none';
-      const A = all(); hits = !q ? A : A.filter(o => o.t.toLowerCase().includes(q)).sort((a, b) => (a.v.toLowerCase().startsWith(q) ? 0 : 1) - (b.v.toLowerCase().startsWith(q) ? 0 : 1));
-      hi = hits.length ? (q ? 0 : Math.max(0, hits.findIndex(o => o.v === sel.value))) : -1;
-      list.innerHTML = hits.length ? hits.map((o, i) => '<div data-i="' + i + '"' + (i === hi ? ' class="hi"' : '') + '>' + mark(o.t, q) + '</div>').join('') : '<div class="none">' + (A.length ? 'No station matches' : 'Stations still loading…') + '</div>';
-      list.style.display = 'block'; place();
-    }
-    function pick(o) { if (!o) return; sel.value = o.v; sel.dispatchEvent(new Event('change')); inp.value = o.t; x.style.display = ''; list.style.display = 'none'; inp.blur(); }
-    const move = d => { if (!hits.length) return; hi = (hi + d + hits.length) % hits.length; Array.from(list.children).forEach((c, i) => c.classList.toggle('hi', i === hi)); const c = list.children[hi]; if (c) c.scrollIntoView({ block: 'nearest' }); };
-    inp.addEventListener('input', show); inp.addEventListener('focus', () => { inp.select(); show(); const c = list.children[hi]; if (c) c.scrollIntoView({ block: 'nearest' }); });
-    inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
-      else if (e.key === 'Enter') { e.preventDefault(); pick(hits[hi]); } else if (e.key === 'Escape') { list.style.display = 'none'; inp.blur(); } });
-    list.addEventListener('pointerdown', e => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); pick(hits[+d.dataset.i]); } });
-    inp.addEventListener('blur', () => setTimeout(() => { list.style.display = 'none'; }, 150));
-    const dd = $('stn-search-dd');
-    dd.addEventListener('pointerdown', e => { e.preventDefault(); if (list.style.display === 'block') { list.style.display = 'none'; inp.blur(); return; }
-      inp.focus({ preventScroll: true }); inp.value = ''; show(); const c = list.children[hi]; if (c) c.scrollIntoView({ block: 'nearest' }); }); // (the whole list, as the old drop-down)
-    x.addEventListener('pointerdown', e => { e.preventDefault(); inp.value = ''; x.style.display = 'none'; sel.value = ''; sel.dispatchEvent(new Event('change')); list.style.display = 'none'; });
-  }
-
-  // ── 3) ALBERTA STRIKES + AB WARNINGS/WATCHES as one panel (desktop): the warnings/watches box is moved inside the strikes
-  // panel as its second section (one box, matching titles, counts and text sizes). On a phone (600 px or less) it goes back to
-  // being its own panel, as the bottom combo bar needs. The page's own show / hide / collapse of each part keeps working.
-  function abMerge() {
-    const ab = $('ab-panel'), al = $('ab-alerts-panel'); if (!ab || !al) return;
-    const home = document.createComment('ab-alerts-panel home'); al.parentNode.insertBefore(home, al); // (where it goes back to)
-    const place = () => {
-      const desk = window.innerWidth > 600;
-      if (desk && al.parentNode !== ab) { ab.appendChild(al); al.style.top = ''; al.style.right = ''; }
-      else if (!desk && al.parentNode === ab) home.parentNode.insertBefore(al, home);
-      document.body.classList.toggle('abm', desk);
-    };
-    try { const orig = positionAbAlertsPanel; positionAbAlertsPanel = function () { place(); if (window.innerWidth <= 600) return orig.apply(this, arguments); }; } catch (e) { }
-    window.addEventListener('resize', place); place();
-  }
-
-  // ── 4) KEEP CLEAR OF THE WEATHER WARNING: while the warning banner (top centre) is up, the Alberta panel and the phone's combo
-  // bar move down below it; while the minimised warning pill (top left) is up, the combo bar moves right of it.
-  function keepClear() {
-    let ro = null, mo = null, seen = null;
-    const upd = () => {
-      const bn = $('alert-banner'), pl = $('alert-min-pill');
-      const bv = bn && getComputedStyle(bn).display !== 'none' && bn.offsetHeight > 0, pv = pl && pl.offsetHeight > 0;
-      // (on a computer the Alberta panel only moves if the banner actually reaches over it)
-      const ab = $('ab-panel'), br = bv ? bn.getBoundingClientRect() : null, hits = br && (window.innerWidth <= 600 || !ab || !ab.offsetWidth || br.right > ab.getBoundingClientRect().left - 8);
-      const top = hits ? Math.max(0, br.bottom + 6 - 8) : 0, left = pv ? pl.getBoundingClientRect().right + 6 - 10 : 0;
-      const rs = document.documentElement.style; rs.setProperty('--ap-top', Math.round(top) + 'px'); rs.setProperty('--ap-left', Math.round(Math.max(0, left)) + 'px');
-      if (bn !== seen) { seen = bn; if (ro) ro.disconnect(); if (mo) mo.disconnect();
-        if (bn) { if (window.ResizeObserver) { ro = new ResizeObserver(upd); ro.observe(bn); } mo = new MutationObserver(() => setTimeout(upd, 0)); mo.observe(bn, { attributes: true, attributeFilter: ['style', 'class'] }); } } // (the banner shown / hidden / resized)
-      try { if (typeof repositionOpenComboPanel === 'function') repositionOpenComboPanel(); } catch (e) { }
-    };
-    new MutationObserver(() => setTimeout(upd, 0)).observe(document.body, { childList: true });
-    window.addEventListener('resize', upd); upd();
-  }
-
-  function init() { try { balls(); } catch (e) { console.warn('[balls]', e); } try { stationSearch(); } catch (e) { console.warn('[station search]', e); } try { abMerge(); } catch (e) { console.warn('[ab panels]', e); } try { keepClear(); } catch (e) { console.warn('[keep clear]', e); } }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-})();
-</script>
-<style>
-/* (2026-12-02, CN) phone bottom bar: smaller text so Find Station / Zoom to Zone / Live Wx / mode all fit on one line */
-@media (max-width: 600px) {
-  #status { padding-left: 6px !important; padding-right: 6px !important; gap: 4px !important; }
-  #status-station-finder { gap: 4px !important; }
-  #stn-search-wrap { flex: 1 1 0 !important; min-width: 0 !important; }
-  #stn-search { font-size: 12px !important; height: 28px; padding: 3px 20px 3px 5px !important; }
-  #stn-search:not(:placeholder-shown) { padding-right: 36px !important; }
-  #stn-search-x { right: 20px !important; }
-  #stn-search-dd { width: 18px !important; }
-  #status-station-finder select { flex: 1 1 0 !important; min-width: 0 !important; max-width: none !important; font-size: 12px !important; height: 28px; padding: 3px 2px !important; }
-  #live-wx-btn { font-size: 11px !important; padding: 5px 6px !important; }
-  #mode-toggle-btn { margin-left: 0 !important; padding: 4px 6px !important; }
-}
-
-/* (2026-12-02, CN) layer names: solid (map no longer shows through); on = coloured border */
-/* (2026-12-02, CN) light chips with dark text - readable over any map */
-.ap-tag { background: #eef1f6 !important; color: #1a2234 !important; border: 1px solid #b8c2d4 !important; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,0.55) !important; }
-.ap-tag i { color: #8a93a6 !important; font-weight: 400; }
-.ap-tag b { color: #0b6b30 !important; }
-.ap-row.on .ap-tag { background: #dff7e7 !important; color: #0b3d1e !important; border: 1.5px solid #1fbf5a !important; }
-@media (max-width: 600px) { /* long names wrap instead of running off the left edge */
-  .ap-tag { white-space: normal !important; max-width: calc(100vw - 84px); font-size: 11px !important; line-height: 1.3; padding: 4px 8px !important; }
-}
-
-/* (2026-12-02, CN) tanker base name moved above its plane when it would cover a station ID */
-.airport-label.lbl-up { transform: translateY(-44px); }
-
-/* (2026-12-02, CN) upper-air balls dimmed and not clickable while the soundings load */
-body.ua-loading .ua-stn { opacity: 0.45; cursor: progress !important; }
-body.ua-loading .ua-stn * { cursor: progress !important; }
-/* (2026-12-02, CN) upper-air station names on the map */
-.ua-name { color: #9fd3ff; font-family: monospace; font-size: 10px; white-space: nowrap; text-align: center; line-height: 12px; pointer-events: none; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
-
-/* (2026-12-02, CN) "more than one thing here" chooser */
-#tap-pick { position: fixed; z-index: 5000; min-width: 210px; max-width: min(320px, 92vw); max-height: 55vh; overflow-y: auto; display: none;
-  background: rgba(8,8,18,0.98); border: 0.5px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 4px; box-shadow: 0 6px 22px rgba(0,0,0,0.7);
-  font-family: monospace; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
-#tap-pick .tp-hd { font-size: 10px; color: #888; padding: 4px 8px 5px; letter-spacing: 0.04em; border-bottom: 0.5px solid rgba(255,255,255,0.1); margin-bottom: 3px; }
-#tap-pick .tp-it { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 7px; cursor: pointer; font-size: 13px; color: #ddd; }
-#tap-pick .tp-it:hover, #tap-pick .tp-it:active { background: rgba(255,255,255,0.1); }
-#tap-pick .tp-ic { width: 20px; text-align: center; flex-shrink: 0; font-size: 15px; }
-#tap-pick .tp-k { color: #888; font-size: 10px; display: block; }
-#tap-pick .tp-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-</style>
-<script>
-(function () {
-  // ── 1) TAP CHOOSER: when a tap lands where two or more clickable things are (station IDs, tanker bases, fires, upper-air balls,
-  // warning circles, EC lightning ...), show a short list instead of guessing. One thing under the finger: works as before.
-  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  let box = null, openedAt = 0;
-  const strip = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
-  const tipOf = l => { try { const t = l.getTooltip && l.getTooltip(); if (!t) return ''; let c = t.getContent(); if (typeof c === 'function') c = c(l); return strip(c && c.outerHTML ? c.outerHTML : c); } catch (e) { return ''; } };
-  const paneOff = l => { try { const p = map.getPane(l.options.pane); return p && getComputedStyle(p).pointerEvents === 'none'; } catch (e) { return false; } };
-
-  function describe(l) {
-    const ic = l._icon, pane = l.options.pane || '';
-    if (l._stationId) { const s = (typeof stations !== 'undefined' && stations[l._stationId]) || {}; return { ic: '📍', k: 'RAWS station', n: l._stationId + (s.name ? ' · ' + s.name : '') }; }
-    if (pane === 'airports') { const t = ic && ic.querySelector('.airport-label'); return { ic: '✈︎', k: 'Tanker base', n: t ? t.textContent.trim() : 'Tanker base' }; }
-    if (pane === 'fires') return { ic: '🔥', k: 'Wildfire', n: tipOf(l) || 'Fire' };
-    if (ic && ic.classList.contains('ua-stn')) return { ic: '🎈', k: 'Upper Air station', n: l._uaName || (tipOf(l).split(/sounding|data|left/i)[0] || 'Upper Air').trim() };
-    if (pane === 'alertCircles') {
-      const ll = l.getLatLng(); let id = '';
-      try { const m = stationLabelMarkers.find(x => x.getLatLng().equals(ll)); if (m) id = m._stationId; } catch (e) { }
-      return { ic: '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid ' + (l.options.color || '#f0f') + '"></span>', k: 'Warning / watch', n: id ? 'at ' + id : (tipOf(l) || 'Alert area') };
-    }
-    if (pane === 'ecLightningPane') return { ic: '⚡', k: 'EC lightning', n: tipOf(l) || 'Lightning' };
-    return { ic: '•', k: 'Map item', n: tipOf(l) || (ic && strip(ic.innerHTML)) || 'Item' };
-  }
-
-  // everything clickable at this screen point (markers: their hit area; small circles: radius + a finger's slack)
-  function hitsAt(cx, cy) {
-    const out = [], slack = coarse ? 8 : 3, cr = map.getContainer().getBoundingClientRect();
-    map.eachLayer(l => {
-      try {
-        if (l.options.interactive === false || paneOff(l)) return;
-        if (l._icon && l._icon.classList.contains('ua-stn') && document.body.classList.contains('ua-loading')) return; // (upper-air balls still loading)
-        if (l instanceof L.Marker) {
-          if (!l._icon || l._icon.style.display === 'none' || getComputedStyle(l._icon).visibility === 'hidden') return;
-          const r = l._icon.getBoundingClientRect(); if (!r.width) return;
-          if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
-            const p = map.latLngToContainerPoint(l.getLatLng()); out.push({ l, d: Math.hypot(cr.left + p.x - cx, cr.top + p.y - cy) });
-          }
-        } else if (l instanceof L.CircleMarker && !(l instanceof L.Circle) && l._radius <= 22) {
-          const p = map.latLngToContainerPoint(l.getLatLng()), d = Math.hypot(cr.left + p.x - cx, cr.top + p.y - cy);
-          if (d <= l._radius + slack) out.push({ l, d });
-        }
-      } catch (e) { }
-    });
-    return out.sort((a, b) => a.d - b.d);
-  }
-
-  function activate(l, cx, cy) {
-    try { _markerClickHandledAt = Date.now(); } catch (e) { }
-    const ic = l._icon;
-    if (ic && ic.classList.contains('ua-stn')) { // upper-air ball: its charts (as its own tap does)
-      if (window.uaShowPopup) { window.uaShowPopup(l); return; }
-      const el = ic.querySelector('[onclick]'), m = /uaOpenSounding\('([^']*)'\)/.exec(el ? el.getAttribute('onclick') : '');
-      if (m && window.uaOpenSounding) window.uaOpenSounding(m[1]); else window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener');
-      return;
-    }
-    if (l._stationId && typeof showStationPopup === 'function') { showStationPopup(l._stationId); return; }
-    const ll = l.getLatLng(), cp = map.latLngToContainerPoint(ll), r = map.getContainer().getBoundingClientRect();
-    const oe = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + cp.x, clientY: r.top + cp.y, view: window });
-    l.fire('click', { latlng: ll, layerPoint: map.latLngToLayerPoint(ll), containerPoint: cp, originalEvent: oe }, true);
-  }
-
-  function closeBox() { if (box) box.style.display = 'none'; }
-  function showBox(list, cx, cy) {
-    if (!box) {
-      box = document.createElement('div'); box.id = 'tap-pick'; document.body.appendChild(box);
-      document.addEventListener('pointerdown', e => { if (box.style.display === 'block' && !box.contains(e.target)) { closeBox(); openedAt = Date.now(); } }, true);
-      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); });
-      map.on('movestart zoomstart', closeBox);
-    }
-    box.innerHTML = '<div class="tp-hd">' + list.length + ' things here - pick one</div>' + list.map((h, i) => {
-      const x = describe(h.l), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      return '<div class="tp-it" data-i="' + i + '"><span class="tp-ic">' + x.ic + '</span><span class="tp-n"><span class="tp-k">' + esc(x.k) + '</span>' + esc(x.n) + '</span></div>';
-    }).join('');
-    box.onclick = e => { const it = e.target.closest('.tp-it'); if (!it) return; e.stopPropagation(); closeBox(); activate(list[+it.dataset.i].l, cx, cy); };
-    box.style.display = 'block';
-    const w = box.offsetWidth, h = box.offsetHeight;
-    box.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, cx - w / 2)) + 'px';
-    box.style.top = Math.max(6, Math.min(window.innerHeight - h - 6, cy + 14 + h > window.innerHeight - 6 ? cy - h - 14 : cy + 14)) + 'px';
-    openedAt = Date.now();
-  }
-
-  function init() {
-    if (typeof map === 'undefined' || !map.getContainer) { setTimeout(init, 300); return; }
-    const C = map.getContainer();
-    // (2026-12-02, CN) picking a spot ("+" for storm tracking, or the mock GPS spot): a tap anywhere on the map only picks that spot -
-    // it never opens an Upper Air / RAWS / tanker base / fire / warning / zone popup, whatever is under the finger
-    window.addEventListener('click', e => {
-      let picking = false; try { picking = _addViewPicking || _mockGpsPicking; } catch (x) { }
-      if (!picking || !C.contains(e.target)) return;
-      if (e.target.closest && e.target.closest('.leaflet-control')) return;
-      try { if (map.dragging && map.dragging.moved()) return; } catch (x) { }
-      e.stopImmediatePropagation(); e.preventDefault();
-      try { map.closePopup(); } catch (x) { }
-      handlePickModeClick({ latlng: map.mouseEventToLatLng(e), originalEvent: e, stopPropagation() { } });
-    }, true);
-    window.addEventListener('click', e => {
-      if (!C.contains(e.target)) return;
-      if (e.target.closest && e.target.closest('.leaflet-popup, .leaflet-control, #tap-pick')) return;
-      if (Date.now() - openedAt < 350) { e.stopImmediatePropagation(); e.preventDefault(); return; } // (the tap that closed the list)
-      try { if (_addViewPicking || _mockGpsPicking) return; } catch (x) { } // (picking a spot on the map: leave it alone)
-      try { if (map.dragging && map.dragging.moved()) return; } catch (x) { }
-      const list = hitsAt(e.clientX, e.clientY);
-      if (list.length < 2) return;
-      e.stopImmediatePropagation(); e.preventDefault();
-      showBox(list, e.clientX, e.clientY);
-    }, true);
-
-    // ── 2) LABELS: a tanker base name that would cover a station ID goes above its plane instead
-    let tmr = 0;
-    const declutter = () => {
-      clearTimeout(tmr); tmr = setTimeout(() => {
-        const st = Array.from(document.querySelectorAll('.stn-label')).map(e => e.getBoundingClientRect()).filter(r => r.width);
-        document.querySelectorAll('.airport-label').forEach(lb => {
-          lb.classList.remove('lbl-up'); if (!st.length) return;
-          const r = lb.getBoundingClientRect(), tw = lb.scrollWidth, cxm = (r.left + r.right) / 2, a = { l: cxm - tw / 2, r: cxm + tw / 2, t: r.top, b: r.bottom };
-          if (st.some(s => s.left < a.r && s.right > a.l && s.top < a.b && s.bottom > a.t)) lb.classList.add('lbl-up');
-        });
-      }, 150);
-    };
-    map.on('zoomend moveend layeradd', declutter); declutter();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-})();
-</script>
-<script>
-// (2026-12-02, CN) STORM TRACKING RUN: while Track Storm / "+" / ⟳ is scanning, the map can't be dragged or zoomed by hand,
-// a progress bar shows in the "Tracking storm…" box, and the Track Storm pill reads "■ Stop" - tapping it cancels the run
-// and turns tracking off (back to your view; a radar type switched to Snow for tracking goes back too).
-window._trk={ active:false, cancel:false, base:0, span:1 };
-function trkBar(f){ const b=document.getElementById('storm-tracking-bar'); if(b) b.style.width=Math.round(Math.max(0,Math.min(1,f))*100)+'%'; }
-window.trkPhase=(base,span)=>{ _trk.base=base; _trk.span=span; trkBar(base); };
-window.trkInner=f=>{ if(_trk.active) trkBar(_trk.base+_trk.span*f); };
-const _trkMapH=['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'];
-function trkLock(on){
-  _trkMapH.forEach(h=>{ try{ if(map[h]) on?map[h].disable():map[h].enable(); }catch(e){} });
-  // (2026-12-02, CN) plus a see-through layer over the whole screen that swallows every touch / drag / zoom while the run is on;
-  // only the "Tracking storm…" box (with its Stop button) sits above it
-  let ov=document.getElementById('trk-block');
-  if(!ov){ ov=document.createElement('div'); ov.id='trk-block';
-    ov.style.cssText='position:fixed;inset:0;z-index:19400;background:rgba(0,0,0,0.12);touch-action:none;display:none;';
-    ['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','mousemove','mouseup','click','dblclick','wheel','contextmenu']
-      .forEach(t=>ov.addEventListener(t,e=>{ e.stopPropagation(); if(e.cancelable) e.preventDefault(); },{passive:false}));
-    document.body.appendChild(ov); }
-  ov.style.display=on?'block':'none';
-  const bn=document.getElementById('storm-tracking-banner'); if(bn&&on) bn.style.display='block'; // (the box with Stop is always shown while locked)
-}
-let _trkDepth=0;
-function trkBegin(){
-  if(_trkDepth++>0) return;
-  const sb=document.getElementById('storm-tracking-stop'); if(sb){ sb.textContent='■ Stop'; sb.disabled=false; }
-  _trk.active=true; _trk.cancel=false; trkPhase(0,1); trkLock(true);
-  const b=document.getElementById('radar-max-toggle'); if(b) b.textContent='■ Stop';
-}
-function trkEnd(){
-  if(--_trkDepth>0) return; _trkDepth=0;
-  const was=_trk.cancel; _trk.active=false; trkBar(1); trkLock(false);
-  if(was){ // cancelled: make sure tracking is fully off (the run may have switched things back on on its way out)
-    radarMaxEnabled=false; radarMaxPending=false; radarMaxManualSequence=false;
-    try{ clearRadarMaxMarkers(); }catch(e){} radarMaxFocusAreas=[];
-    try{ stopBtnCountdown('radar-max-toggle'); }catch(e){}
-    const b=document.getElementById('radar-max-toggle');
-    if(b){ b.classList.remove('active'); b.style.background='transparent'; b.style.borderColor='rgba(255,255,255,0.3)'; b.style.color='rgba(255,255,255,0.6)'; }
-    const ab=document.getElementById('radar-max-addview-btn'); if(ab&&ab.textContent==='…') ab.textContent='+';
-    try{ hideStormTrackingBanner(); const el=document.getElementById('storm-tracking-banner'); if(el) el.style.display='none'; }catch(e){}
-    try{ if(_trackPrevRadarType!==null){ const prev=_trackPrevRadarType; _trackPrevRadarType=null; _setRadarTypeQuiet(prev,prev); } }catch(e){}
-    try{ document.getElementById('radarStatus').textContent='Tracking stopped'; }catch(e){}
-    _trk.cancel=false;
-  }
-  const b=document.getElementById('radar-max-toggle'); if(b&&b.textContent==='■ Stop') b.textContent='Track Storm';
-  try{ fitTrackLabel(); }catch(e){}
-}
-function trkStop(){
-  if(!_trk.active) return;
-  const sb=document.getElementById('storm-tracking-stop'); if(sb){ sb.textContent='Stopping…'; sb.disabled=true; }
-  _trk.cancel=true;
-  // immediate feedback; the running scan stops at its next step and trkEnd() finishes the clean-up
-  radarMaxEnabled=false; radarMaxPending=false;
-  const b=document.getElementById('radar-max-toggle'); if(b) b.textContent='Stopping…';
-  const back=(typeof _radarMaxFocusBounds!=='undefined'&&_radarMaxFocusBounds)||null;
-  if(back){ try{ map.flyToBounds(back,{animate:true,duration:0.8}); _radarMaxFocusBounds=null; }catch(e){} }
-}
-// every tracking run goes through these two
-(function wrap(){
-  const w=name=>{ const f=window[name]; if(typeof f!=='function'||f._trk) return; const g=async function(...a){ trkBegin(); try{ return await f.apply(this,a); } finally{ trkEnd(); } }; g._trk=true; window[name]=g; };
-  try{ const f=startTrackingWithZoom; startTrackingWithZoom=async function(...a){ trkBegin(); trkPhase(0, a[0]?1:0.1); /* (fresh start: the Alberta-wide scan is the first 10 %) */ try{ return await f.apply(this,a); } finally{ trkEnd(); } }; }catch(e){ w('startTrackingWithZoom'); }
-  try{ const f=runAddViewTrackingAt; let back=null;
-    runAddViewTrackingAt=async function(...a){ trkBegin(); back=map.getBounds(); try{ return await f.apply(this,a); } finally{ if(_trk.cancel&&back) map.flyToBounds(back,{animate:true,duration:0.8}); trkEnd(); } }; }catch(e){ w('runAddViewTrackingAt'); }
-})();
-// the pill during a run = Stop
-document.addEventListener('click',e=>{
-  if(!_trk.active) return;
-  if(!e.target.closest||!e.target.closest('#radar-max-toggle')) return;
-  e.stopImmediatePropagation(); e.preventDefault(); trkStop();
-},true); 
 </script>
 </body>
 </html>
