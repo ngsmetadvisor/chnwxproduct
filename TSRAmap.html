@@ -425,6 +425,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
     <div class="sep"></div>
     <button id="airport-toggle" class="tb-btn active"><span class="tb-icon">✈︎</span><span class="tb-text"> Apt</span></button>
     <div class="sep"></div>
+<button id="ua-toggle" class="tb-btn" title="Upper air stations (LLJ / sounding map) - tap to show / hide; tap a ball for its charts"><span class="tb-icon">🎈</span><span class="tb-text"> UA</span></button>
+    <div class="sep"></div>
 <button id="fires-btn" class="tb-btn active" title="Active Alberta wildfires (Alberta Wildfire status map) - shown at start; tap to hide / show"><span class="tb-icon">🔥</span><span class="tb-text" id="fires-btn-text"> Fires</span></button>
     <div class="sep"></div>
 <button id="compass-menu-btn" class="tb-btn active"><span class="tb-icon">🧭</span><span class="tb-text"> Compass</span></button>
@@ -487,7 +489,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
   <!-- Context menu -->
 <div id="mapContextMenu">
     <div id="ctxECForecast">⛅ Public forecast from EC</div>
-  <div id="ctxWxChart">📈 ECMWF forecast chart</div>
+  <div id="ctxWxChart">📈 Point forecast</div>
   <div id="ctxAlertInfo">🚨 Weather alert here</div>
   <div style="height:0.5px;background:rgba(255,255,255,0.1);margin:4px 0;"></div>
   <div id="ctxMenuClose" style="padding:8px 14px;font-size:12px;color:#666;cursor:pointer;transition:background 0.1s;text-align:center;">✕ Close</div>
@@ -649,7 +651,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 
   <!-- Alberta panel -->
   <div id="ab-panel" class="collapsed">
-<div class="title">Alberta Strikes
+<div class="title">Lightning strikes in Alberta
       <span id="ab-zones-hide-btn" style="cursor:pointer;font-size:9px;font-weight:700;background:rgba(255,140,0,0.1);border:0.5px solid rgba(255,140,0,0.4);color:#ff8c00;border-radius:8px;padding:1px 6px;margin-left:auto;white-space:nowrap;">Show zones</span>
       <span id="ab-collapse-btn" style="cursor:pointer;font-size:12px;color:#ff8c00;margin-left:6px;">▼</span>
     </div>
@@ -7691,8 +7693,29 @@ document.getElementById('ctxWxChart').addEventListener('click', () => {
   const pos = window._ecFcLatLng;
   if (!pos) return;
   document.getElementById('mapContextMenu').style.display = 'none';
-  openWeatherPopup(pos.lat, pos.lng);
+  openPointForecast(pos.lat, ((pos.lng + 540) % 360) - 180);
 });
+
+// (2026-12-01, CN) POINT FORECAST: Airplot's ECMWF / RDPS forecast chart for this spot (General view), shown in a panel on this page.
+// The chart itself is Airplot's (wxmap.html?ecf=lat,lon&mode=gen inside the panel), so it stays the same as on Airplot.
+// The chart's ✕, Esc or a tap outside the panel closes it.
+function openPointForecast(lat, lon) {
+  document.getElementById('pf-overlay')?.remove();
+  const url = 'https://airplot.net/wxmap.html?ecf=' + lat.toFixed(4) + ',' + lon.toFixed(4) + '&mode=gen&from=tsra';
+  const ov = document.createElement('div'); ov.id = 'pf-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9050;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;';
+  ov.innerHTML = '<div style="position:relative;width:min(1500px,96vw);height:min(920px,92vh);background:#0d1117;border:1px solid #30363d;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,0.6);">'
+    + '<div id="pf-wait" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8b949e;font:13px monospace;">Loading the point forecast…</div>'
+    + '<iframe src="' + url + '" title="Point forecast" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;" allow="fullscreen"></iframe>'
+    + '</div>';
+  document.body.appendChild(ov);
+  const fr = ov.querySelector('iframe'); fr.addEventListener('load', () => { const w = ov.querySelector('#pf-wait'); if (w) w.remove(); });
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('message', onMsg); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const onMsg = e => { if (e.data && e.data.airplot === 'ecf-close') close(); };
+  ov.addEventListener('click', e => { if (e.target === ov) close(); }); // (a tap outside the panel)
+  document.addEventListener('keydown', onKey); window.addEventListener('message', onMsg);
+}
 
 function openWeatherPopup(lat, lon) {
   const existing = document.getElementById('wx-popup-overlay');
@@ -8078,6 +8101,306 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
   }
   if(btn) btn.addEventListener('click',()=>setOn(!on));
   setOn(true); // on at every start (tap Fires to hide them)
+})();
+</script>
+<script>
+// (2026-12-01, CN) UPPER AIR STATIONS - the LLJ / sounding map (https://ngsmetadvisor.github.io/UAanalysis/llj_obs/) laid
+// over this map: the same symbols (left half 00Z, right half 12Z; green = sounding in, grey = missing), the same labels
+// (peak wind below 800 mb, CB / TCU, CAPE / MU CAPE, the run time) and tooltips; click a half-circle -> the tephigram / CAPE
+// and wind-profile charts of both runs in a new tab, as on that page. Read from the published page itself when the
+// "Upper Air stations" layer is turned on - off each time the page opens (about 12 MB, once per visit - it carries the charts); until it arrives, or if it can't
+// be read, the stations show as plain blue symbols from the fixed list below (no status, no charts).
+(function () {
+  const SRC = 'https://ngsmetadvisor.github.io/UAanalysis/llj_obs/index.html', KEY = 'tsraUaStations';
+  const UA = [["CYLT","Alert",82.5,-62.33],["CYEU","Eureka",79.98,-85.93],["YUX","Hall Beach",68.77,-81.23],["YRB","Resolute Bay",74.72,-94.98],["YCB","Clyde River",70.49,-68.52],["CYFB","Iqaluit",63.75,-68.53],["YBK","Baker Lake",64.3,-96.0],["CYRK","Rankin Inlet",62.82,-92.12],["CYVP","Kuujjuaq",58.1,-68.42],["YYR","Goose Bay",53.31,-60.36],["CYHZ","Yarmouth",43.83,-66.08],["CYBG","Bagotville",48.33,-70.99],["CYMX","Maniwaki",46.37,-75.98],["CYTL","Big Trout Lake",53.82,-89.87],["YYQ","Churchill",58.75,-94.07],["YQD","The Pas",53.97,-101.1],["WSE","Stoney Plain",53.55,-114.11],["YSM","Fort Smith",60.02,-111.96],["YVQ","Norman Wells",65.28,-126.8],["YXY","Whitehorse",60.72,-135.07],["YYE","Fort Nelson",58.84,-122.6],["YEV","Inuvik",68.3,-133.48],["ZXS","Prince George",53.88,-122.68],["WLW","Vernon",50.24,-119.29],["YZT","Port Hardy",50.68,-127.37],["OME","Nome",64.5,-165.43],["BET","Bethel",60.78,-161.8],["MCG","McGrath",62.97,-155.62],["FAI","Fairbanks",64.82,-147.87],["ANC","Anchorage",61.17,-150.02],["AKN","King Salmon",58.68,-156.65],["PACD","Cold Bay",55.2,-162.73],["PADQ","Kodiak",57.75,-152.5],["ANN","Annette Island",55.03,-131.57],["YAK","Yakutat",59.52,-139.67],["SLE","Salem",44.91,-123.01],["UIL","Quillayute WA",47.95,-124.55],["SLC","Salt Lake City UT",40.77,-111.97],["BOI","Boise ID",43.57,-116.22],["EKO","Elko NV",40.87,-115.73],["KOAK","Oakland CA",37.73,-122.22],["MFR","Medford OR",42.37,-122.87],["GGW","Glasgow",48.21,-106.62],["RIW","Riverton WY",43.07,-108.48],["KGJT","Grand Junction CO",39.12,-108.53],["KFGZ","Flagstaff AZ",35.23,-111.82],["KVEF","Las Vegas NV",36.08,-115.17],["KABQ","Albuquerque NM",35.05,-106.62],["BIS","Bismarck ND",46.77,-100.75],["ABR","Aberdeen SD",45.45,-98.42],["RAP","Rapid City SD",44.07,-103.22],["KDDC","Dodge City KS",37.77,-99.97],["KTOP","Topeka KS",39.07,-95.63],["KAMA","Amarillo TX",35.22,-101.72],["OUN","Norman OK",35.18,-97.43],["KMAF","Midland TX",31.95,-102.18],["FWD","Fort Worth TX",32.84,-97.3],["KDRT","Del Rio TX",29.37,-100.92],["KCRP","Corpus Christi TX",27.77,-97.5],["INL","International Falls MN",48.57,-93.38],["MPX","Minneapolis MN",44.85,-93.57],["LBF","North Platte NE",41.13,-100.68],["KILX","Lincoln IL",40.15,-89.33],["KDVN","Davenport IA",41.62,-90.58],["KSGF","Springfield MO",37.23,-93.38],["KBUF","Buffalo NY",42.93,-78.73],["KGYX","Gray ME",43.9,-70.25],["KSHV","Shreveport LA",32.45,-93.82],["KLCH","Lake Charles LA",30.12,-93.22],["KLIX","New Orleans LA",30.33,-89.82],["PHTO","Hilo",19.72,-155.05],["PHLI","Lihue",21.99,-159.34]]; // [id, name, lat, lon] - the fallback list (from that page, 2026-12-01)
+  let LG = null, live = null, png = null, loading = null, on = false, when = '';
+  const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // the status goes in the button's tip; the button reads "UA…" while the page is loading and "UA ⚠" if it could not be read
+  const st = (txt, col) => { const b = $('ua-toggle'); if (!b) return; b.title = 'Upper air stations (LLJ / sounding map)' + (txt ? ' - ' + txt : '');
+    const t = b.querySelector('.tb-text'); if (t) t.textContent = ' UA' + (/^loading/.test(txt || '') ? '…' : col === '#b00' ? ' ⚠' : ''); };
+  // the published page -> [{ lat, lon, html, size, anchor, tip }] + the charts { "Name|00Z|PROFILE": base64, ... }
+  function parse(s) {
+    const out = [], parts = s.split('L.marker(').slice(1);
+    for (const t of parts) {
+      const ll = t.match(/^\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]/), hm = t.match(/"html"\s*:\s*("(?:[^"\\]|\\.)*")/); if (!ll || !hm) continue;
+      const sz = t.match(/"iconSize"\s*:\s*\[\s*(\d+)\s*,\s*(\d+)\s*\]/), an = t.match(/"iconAnchor"\s*:\s*\[\s*(\d+)\s*,\s*(\d+)\s*\]/), tp = t.match(/bindTooltip\(\s*`([\s\S]*?)`/);
+      let html; try { html = JSON.parse(hm[1]); } catch (e) { continue; }
+      out.push({ lat: +ll[1], lon: +ll[2], html: html.replace(/openSoundingBoth\(/g, 'uaOpenSounding('), size: sz ? [+sz[1], +sz[2]] : [26, 26], anchor: an ? [+an[1], +an[2]] : [13, 13], tip: tp ? tp[1] : '' });
+    }
+    let charts = {}; const i = s.indexOf('var pngData = ');
+    if (i >= 0) { const j = s.indexOf('};', i); try { charts = JSON.parse(s.slice(i + 14, j + 1)); } catch (e) { } }
+    const d = s.match(/<b>Data date:<\/b>\s*([^<]*)/); when = d ? d[1].trim() : '';
+    return { st: out, charts };
+  }
+  function load() {
+    if (loading) return loading; st('loading the soundings…');
+    loading = fetch(SRC, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(s => {
+      const P = parse(s); if (!P.st.length) throw new Error('no stations found in the page');
+      live = P.st; png = P.charts; if (LG) LG.remove(); LG = null; if (on) show(true);
+      st((when ? 'data ' + when + ' · ' : '') + 'left 00Z / right 12Z, green = in · click a ball for the charts');
+    }).catch(e => { loading = null; st('could not read the sounding page (' + (e.message || e) + ') - stations only', '#b00'); });
+    return loading;
+  }
+  // the charts of both runs side by side in a new tab (as the LLJ page's openSoundingBoth)
+  window.uaOpenSounding = function (k) {
+    if (!png) { window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener'); return; }
+    const col = run => { let h = '<h3 style="font-family:sans-serif;margin:4px 0">' + run + '</h3>', any = false;
+      [['PROFILE', 'Tephigram / CAPE'], ['WINDS', 'Wind Speed Profile']].forEach(([t, lab]) => { const b = png[k + '|' + run + '|' + t];
+        if (b) { any = true; h += '<div style="font-family:sans-serif;font-size:12px;font-weight:bold;margin-top:6px">' + lab + '</div><img src="data:image/png;base64,' + b + '" style="max-width:100%">'; } });
+      return h + (any ? '' : '<div style="font-family:sans-serif;font-size:13px;color:#888;padding:20px 0">Not available</div>'); };
+    const w = window.open(''); if (!w) { alert('The browser blocked the new tab - allow pop-ups for this page.'); return; }
+    w.document.write('<title>' + esc(k) + ' · soundings</title><div style="display:flex;flex-direction:row;width:100%">'
+      + '<div style="flex:1;padding:8px;box-sizing:border-box">' + col('00Z') + '</div><div style="width:1px;background:#ccc"></div>'
+      + '<div style="flex:1;padding:8px;box-sizing:border-box">' + col('12Z') + '</div></div>'); w.document.close();
+  };
+  const plain = '<svg width="20" height="20" viewBox="0 0 22 22"><path d="M11,11 L11,1 A10,10 0 0,0 11,21 Z" fill="#6baed6" stroke="#333" stroke-width="0.7"/><path d="M11,11 L11,21 A10,10 0 0,0 11,1 Z" fill="#6baed6" stroke="#333" stroke-width="0.7"/></svg>';
+  // (2026-12-01, CN) the least important layer: its own pane, under the stations, airports, fires, strikes, alert circles and GPS
+  // (z 450: above only the base map, radar, zones and alert areas)
+  function uaPane() { if (!map.getPane('uaStations')) { const p = map.createPane('uaStations'); p.style.zIndex = 450; } return 'uaStations'; }
+  // a tap on a ball opens its charts - checked straight from the screen, before the map's own click (which would open the zone
+  // under it instead). Only when nothing of another layer lies on top of the ball at that spot.
+  function uaTap() {
+    const C = map.getContainer(); if (C._uaTap) return; C._uaTap = true;
+    C.addEventListener('click', e => {
+      if (!on || !document.elementsFromPoint) return;
+      const hits = document.elementsFromPoint(e.clientX, e.clientY), i = hits.findIndex(el => el.closest && el.closest('.ua-stn'));
+      if (i < 0) return;
+      const above = hits.slice(0, i).some(el => el.tagName !== 'CANVAS' && !(el.closest && el.closest('.ua-stn')) && !(el.classList && el.classList.contains('leaflet-tooltip'))); // (the full-map canvases of drawn layers don't count - only a marker or label really on top)
+      if (above) return; // (another layer's marker or label is on top here - let it have the tap)
+      const st = hits[i].closest('.ua-stn'), el = hits[i].closest('[onclick]') || st.querySelector('[onclick]'), m = /uaOpenSounding\('([^']*)'\)/.exec(el ? el.getAttribute('onclick') : '');
+      e.stopPropagation(); e.preventDefault();
+      if (m) window.uaOpenSounding(m[1]); else window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener');
+    }, true);
+  }
+  function show(v) {
+    on = v; if (typeof map === 'undefined') return; uaPane(); uaTap();
+    if (!LG) LG = L.layerGroup(live
+      ? live.map(q => L.marker([q.lat, q.lon], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: q.html, iconSize: q.size, iconAnchor: q.anchor }) }).bindTooltip(q.tip, { sticky: true }))
+      : UA.map(([id, nm, la, lo]) => L.marker([la, lo], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: plain, iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindTooltip('<b>' + esc(nm) + '</b> (' + id + ')<br><span style="color:#666">sounding status loading…</span>', { sticky: true })));
+    if (v) { LG.addTo(map); if (!live) load(); } else LG.remove();
+    const b = $('ua-toggle'); if (b) b.classList.toggle('active', v);
+  }
+  function init() {
+    const b = $('ua-toggle'); if (!b || typeof map === 'undefined') { setTimeout(init, 300); return; }
+    show(false); st(''); // (2026-12-01, CN) always off when the page opens - turn it on from Layers when wanted
+    b.addEventListener('click', () => { show(!on); if (on && live) st((when ? 'data ' + when + ' · ' : '') + 'left 00Z / right 12Z, green = in · click a ball for the charts'); });
+  }
+  init();
+})();
+</script>
+<style>
+/* (2026-12-01, CN) round buttons for the top bar, typed station search, the Alberta strikes + warnings/watches panels as one */
+/* (2026-12-01, CN) the top bar folded into round buttons ("balls"): lower right = Layers (opens a column of layer balls) and,
+   under it, Storm tracking (the radar / storm panel); lower left = GPS (find me), Map (basemap), Compass */
+#toolbar { display: none !important; }
+:root { --ball-b: 60px; }
+.ap-col { position: fixed; z-index: 1600; display: flex; flex-direction: column; gap: 10px; align-items: center; bottom: var(--ball-b); }
+#ball-r { right: 12px; align-items: flex-end; } #ball-l { left: 12px; }
+.ap-ball { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; border-radius: 50% !important; padding: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; position: relative; flex-shrink: 0;
+  background: rgba(8,8,18,0.92) !important; border: 1px solid rgba(255,255,255,0.25) !important; color: #ddd !important; font-size: 19px !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: pointer; backdrop-filter: blur(6px); line-height: 1; font-family: 'Courier New', monospace; }
+.ap-ball .tb-icon { font-size: 19px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.ap-ball .tb-icon svg { width: 17px; height: 17px; }
+.ap-ball .tb-text { display: none !important; }
+.ap-ball.ap-hide { display: none !important; }
+#basemap-btn.ap-ball .tb-icon { display: none !important; }
+#basemap-btn.ap-ball::before { content: ''; width: 22px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dddddd' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z'/%3E%3Cpath d='M9 4v13.5M15 6.5V20'/%3E%3C/svg%3E") center / contain no-repeat; } /* a folded-map icon; the page's own Dark / White / Sat emoji hidden */
+.ap-ball.cd-btn { overflow: visible !important; } .ap-ball.cd-btn::after { border-radius: 22px; } /* (the Alerts countdown fill stays inside the ball; its name tag is not clipped) */
+.ap-ball.active { background: rgba(60,52,8,0.95) !important; border-color: #ffdd00 !important; color: #ffdd00 !important; }
+#gps-btn.ap-ball.active { background: rgba(0,60,36,0.95) !important; border-color: #00ff96 !important; color: #00ff96 !important; }
+#gps-btn.ap-ball.searching { border-color: #ffaa00 !important; color: #ffaa00 !important; }
+#zone-toggle.ap-ball.active { background: rgba(70,38,0,0.95) !important; border-color: #ff8c00 !important; color: #ff8c00 !important; }
+#layers-ball.open, #storm-ball.open { border-color: #fff !important; color: #fff !important; background: rgba(40,40,60,0.95) !important; }
+.ap-ball .lm-n { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; border-radius: 9px; background: #ffdd00; color: #111; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
+/* the layer column: opens upward over the Layers ball, the names as tags to the left */
+#ball-list { display: none; flex-direction: column; gap: 8px; align-items: center; }
+#ball-list.open { display: flex; }
+#ball-list { align-items: flex-end; }
+.ap-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.ap-tag { white-space: nowrap; cursor: pointer; background: rgba(8,8,18,0.92); border: 0.5px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 3px 9px; font-size: 12px; color: #ddd; font-family: 'Courier New', monospace; box-shadow: 0 1px 5px rgba(0,0,0,0.4); }
+.ap-row.on .ap-tag { color: #ffdd00; border-color: rgba(255,220,0,0.5); }
+.ap-tag i { font-style: normal; color: #777; } .ap-tag b { color: #ffdd00; }
+#layers-ball .tb-icon svg { width: 22px; height: 22px; }
+#ball-l .ap-ball::after { content: attr(data-tag); position: absolute; left: 52px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none; display: none;
+  background: rgba(8,8,18,0.92); border: 0.5px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 3px 8px; font-size: 12px; color: #ddd; }
+@media (hover: hover) { #ball-l .ap-ball:hover::after { display: block; } }
+/* the storm-tracking (radar) panel: closed until its ball is pressed, then just left of the right-hand balls */
+body.rp-closed #radar-panel { display: none !important; }
+#radar-panel { top: auto !important; bottom: var(--ball-b) !important; right: 66px !important; }
+@media (max-width: 600px) { #radar-panel { left: 10px !important; right: 66px !important; } }
+/* --ap-top / --ap-left: moved by keepClear() so nothing sits over the weather warning banner or its minimised pill */
+:root { --ap-top: 0px; --ap-left: 0px; }
+#mobile-combo-bar { top: calc(8px + var(--ap-top) + env(safe-area-inset-top, 0px)) !important; left: calc(10px + var(--ap-left)) !important; }
+#ab-panel { top: calc(10px + var(--ap-top) + env(safe-area-inset-top, 0px)); }
+#precip-legend { left: 66px !important; }
+#stn-search-wrap { position: relative; display: flex; align-items: center; }
+#stn-search { background: rgba(8,8,18,0.9); border: 0.5px solid rgba(255,255,255,0.2); color: #ccc; font-size: 16px; border-radius: 6px;
+  padding: 3px 42px 3px 6px; font-family: monospace; width: 190px; outline: none; }
+#stn-search:focus { border-color: #00ff96; color: #fff; }
+#stn-search::placeholder { color: #888; }
+#stn-search::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+#stn-search-x { position: absolute; right: 24px; cursor: pointer; color: #888; font-size: 12px; display: none; }
+#stn-search-dd { position: absolute; right: 2px; width: 20px; text-align: center; cursor: pointer; color: #aaa; font-size: 13px; }
+#stn-search-dd:hover { color: #00ff96; }
+#stn-search-list { position: fixed; z-index: 3000; display: none; min-width: 240px; max-width: 80vw; max-height: 45vh; overflow-y: auto;
+  background: rgba(8,8,18,0.97); border: 0.5px solid rgba(0,255,150,0.35); border-radius: 8px; padding: 3px 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.45); }
+#stn-search-list div { padding: 5px 9px; font-size: 13px; color: #ccc; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: monospace; }
+#stn-search-list div b { color: #00ff96; font-weight: 700; }
+#stn-search-list div.hi, #stn-search-list div:hover { background: rgba(0,255,150,0.15); color: #fff; }
+#stn-search-list .none { color: #777; cursor: default; }
+@media (min-width: 601px) { #stn-search { font-size: 13px; } }
+@media (max-width: 600px) { #stn-search-wrap { flex: 1; min-width: 0; } #stn-search { width: 100%; } }
+
+/* desktop: AB Warnings/Watches lives INSIDE the Alberta Strikes panel as its second section - one box, one padding, one style */
+#ab-panel #ab-alerts-panel { position: static !important; top: auto !important; right: auto !important; left: auto !important; width: auto !important;
+  min-width: 0 !important; max-width: none !important; background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important;
+  margin: 8px 0 0 !important; backdrop-filter: none !important; box-shadow: none !important; font-size: 11px !important; color: #888 !important; }
+#ab-panel #ab-alerts-panel .title { font-size: 10px !important; letter-spacing: 0.08em !important; color: #ff6b5b !important; margin-bottom: 5px !important;
+  border-bottom: 0.5px solid rgba(255,107,91,0.25) !important; padding-bottom: 4px !important; }
+#ab-panel #ab-alerts-collapse-btn { font-size: 12px !important; color: #ff6b5b !important; }
+#ab-panel #ab-alerts-total-row { margin-bottom: 4px !important; }
+#ab-panel #ab-alerts-total-row span[style*="font-size:12px"], #ab-panel #ab-alerts-total-row span[style*="font-size:11px"] { font-size: 9px !important; }
+#ab-panel #ab-alerts-list { max-height: 300px !important; }
+#ab-panel #ab-alerts-list [style*="font-size:13px"], #ab-panel #ab-alerts-list [style*="font-size:12px"] { font-size: 11px !important; }
+#ab-panel #ab-alerts-list > div { padding-top: 2px !important; padding-bottom: 2px !important; }
+body.abm #ab-panel { min-width: 300px; max-width: 420px; }
+#ab-panel, #ab-panel *, #ab-alerts-panel, #ab-alerts-panel * { font-family: monospace !important; } /* one font for both parts: the warnings part's (the browser's own monospace - Menlo on a Mac) */
+</style>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+
+  // ── 1) BALLS: every button of the old top bar becomes a round button. The buttons themselves are moved (not copied), so
+  // all their own behaviour stays - tap, long-press, right-click, the on / off look, the page re-labelling them.
+  const LAYERS = ['zone-toggle', 'ec-lightning-toggle', 'station-toggle', 'ua-toggle', 'airport-toggle', 'alerts-toggle', 'fires-btn', 'radar-toggle']; // (CN's order; Radar, not on the list, last)
+  function balls() {
+    if ($('ball-r')) return;
+    const R = document.createElement('div'); R.id = 'ball-r'; R.className = 'ap-col';
+    const Lc = document.createElement('div'); Lc.id = 'ball-l'; Lc.className = 'ap-col';
+    const list = document.createElement('div'); list.id = 'ball-list';
+    const mk = (id, icon, title) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'ap-ball'; b.title = title; b.innerHTML = '<span class="tb-icon">' + icon + '</span>'; return b; };
+    const lb = mk('layers-ball', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 21 7l-9 4.5L3 7z" fill="currentColor" fill-opacity=".25"/><path d="M3 11.5l9 4.5 9-4.5"/><path d="M3 16l9 4.5 9-4.5"/></svg>', 'Layers - tap to show / hide the layer buttons'); lb.insertAdjacentHTML('beforeend', '<span class="lm-n"></span>');
+    const sb = mk('storm-ball', '⛈', 'Storm tracking / radar panel - tap to open / close');
+    const TAG = { 'zone-toggle': 'Forecast zones', 'ec-lightning-toggle': 'Environment Canada 12hr lightning', 'station-toggle': 'RAWS stations', 'ua-toggle': 'Upper Air stations',
+      'airport-toggle': 'Tanker base', 'alerts-toggle': 'Weather warning / Alberta / Canada', 'fires-btn': 'Live wildfire in Alberta', 'radar-toggle': 'Radar' };
+    // each ball with its name beside it (the name is its own element, so the page re-labelling a button can't remove it; tapping the name = tapping the ball)
+    LAYERS.map($).filter(Boolean).forEach(b => { b.classList.add('ap-ball'); b.title = TAG[b.id] || b.title;
+      const row = document.createElement('div'), tag = document.createElement('span'); row.className = 'ap-row'; tag.className = 'ap-tag'; tag.textContent = TAG[b.id] || '';
+      tag.addEventListener('click', e => { e.stopPropagation(); b.click(); }); row.append(tag, b); list.appendChild(row);
+      const sync = () => { row.classList.toggle('on', b.classList.contains('active'));
+        if (b.id === 'alerts-toggle') { let sc = ''; try { sc = alertsVisible ? alertsScope : ''; } catch (e) { }
+          tag.innerHTML = 'Weather warning' + (sc ? '' : ' <i>(off)</i>') + ' / ' + (sc === 'AB' ? '<b>Alberta</b>' : '<i>Alberta</i>') + ' / ' + (sc === 'CA' ? '<b>Canada</b>' : '<i>Canada</i>'); } };
+      new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }); sync(); });
+    R.append(list, lb, sb);
+    [['gps-btn', 'Find me'], ['basemap-btn', 'Map'], ['compass-menu-btn', 'Compass']].forEach(([id, tag]) => { const b = $(id); if (b) { b.classList.add('ap-ball'); b.dataset.tag = tag; Lc.appendChild(b); } });
+    document.body.append(R, Lc);
+    const bm = $('basemap-btn'); if (bm) { const t = () => { const x = (bm.querySelector('.tb-text') || {}).textContent; bm.dataset.tag = 'Map' + (x && x.trim() ? ' - ' + x.trim() : ''); bm.title = bm.dataset.tag + ' (tap to change)'; };
+      new MutationObserver(t).observe(bm, { childList: true, subtree: true, characterData: true }); t(); } // (the tag says which map is on)
+    // the bottom of the columns: just above the status bar
+    const lift = () => { const st = $('status'), h = st && st.offsetHeight ? window.innerHeight - st.getBoundingClientRect().top : 30; document.documentElement.style.setProperty('--ball-b', Math.max(12, h + 12) + 'px'); };
+    lift(); window.addEventListener('resize', lift); setTimeout(lift, 500); setTimeout(lift, 2000);
+    if (window.ResizeObserver && $('status')) new ResizeObserver(lift).observe($('status'));
+    // Layers: open / close the column; the badge counts the layers that are on
+    const btns = LAYERS.map($).filter(Boolean), count = () => { const n = btns.filter(b => b.classList.contains('active')).length, e = lb.querySelector('.lm-n'); e.textContent = n || ''; e.style.display = n ? '' : 'none'; };
+    new MutationObserver(count).observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] }); count();
+    const openL = v => { list.classList.toggle('open', v); lb.classList.toggle('open', v); };
+    lb.addEventListener('click', e => { e.stopPropagation(); openL(!list.classList.contains('open')); });
+    document.addEventListener('pointerdown', e => { if (list.classList.contains('open') && !R.contains(e.target)) openL(false); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') openL(false); });
+    // Storm tracking: the radar / storm panel, closed at start
+    document.body.classList.add('rp-closed');
+    sb.addEventListener('click', e => { e.stopPropagation(); const op = document.body.classList.toggle('rp-closed') === false; sb.classList.toggle('open', op); });
+    // the storm-tracking ball only while the radar is on (radar off: the ball and its panel go away)
+    const rt = $('radar-toggle'), rSync = () => { const on = !rt || rt.classList.contains('active'); sb.classList.toggle('ap-hide', !on);
+      if (!on) { document.body.classList.add('rp-closed'); sb.classList.remove('open'); } };
+    if (rt) new MutationObserver(rSync).observe(rt, { attributes: true, attributeFilter: ['class'] }); rSync();
+    // GPS = find me: off -> switch the GPS on (the first fix centres the map, as before); on -> centre on where you are now
+    const g = $('gps-btn');
+    let findMe = false;
+    try { const og = onGPSSuccess; onGPSSuccess = function (pos) { const out = og.apply(this, arguments); if (findMe && pos && pos.coords) { findMe = false; map.setView([pos.coords.latitude, pos.coords.longitude], Math.max(map.getZoom(), 10)); } return out; }; } catch (e) { }
+    if (g) g.addEventListener('click', e => { try { if (gpsActive && gpsMarker) { e.stopImmediatePropagation(); e.preventDefault(); const go = () => map.setView(gpsMarker.getLatLng(), Math.max(map.getZoom(), 10)); if (map._animatingZoom) map.once('zoomend', () => setTimeout(go, 0)); else go(); } /* (wait out a zoom already moving - Leaflet would put it back) */ else if (!gpsActive) findMe = true; } catch (er) { } }, true);
+    // the compass menu opened beside its ball (it used to drop down from the top bar)
+    const cp = $('compass-popup'), cb = $('compass-menu-btn');
+    if (cp && cb) new MutationObserver(() => { if (cp.style.display === 'none') return; const r = cb.getBoundingClientRect(), h = cp.offsetHeight;
+      const top = Math.max(8, Math.min(window.innerHeight - h - 8, r.bottom - h)), left = r.right + 10; if (cp.style.top !== top + 'px') { cp.style.position = 'fixed'; cp.style.top = top + 'px'; cp.style.left = left + 'px'; } })
+      .observe(cp, { attributes: true, attributeFilter: ['style'] });
+    // the page placed the radar panel under the top bar and the phone combo bar under the radar panel - now both have fixed places
+    try { positionToolbar = function () { try { if (typeof repositionOpenComboPanel === 'function') repositionOpenComboPanel(); } catch (e) { } }; } catch (e) { }
+    try { positionComboBar = function () { try { if (typeof repositionOpenComboPanel === 'function') repositionOpenComboPanel(); } catch (e) { } }; } catch (e) { }
+    $('toolbar') && ($('toolbar').style.display = 'none');
+  }
+
+  // ── 2) FIND STATION: type to search (ID or name, anywhere in it); ↑ ↓ Enter or tap a match. The old list stays (hidden)
+  // and is set and "changed" as before, so the green ring and the zoom work as they did.
+  function stationSearch() {
+    const sel = $('stationSelect'); if (!sel || $('stn-search')) return;
+    const w = document.createElement('div'); w.id = 'stn-search-wrap';
+    w.innerHTML = '<input id="stn-search" type="search" placeholder="Find Station" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"><span id="stn-search-x" title="Clear">✕</span><span id="stn-search-dd" title="Show all stations">▾</span><div id="stn-search-list"></div>';
+    sel.after(w); sel.style.display = 'none';
+    const inp = $('stn-search'), list = $('stn-search-list'), x = $('stn-search-x'); let hits = [], hi = -1;
+    document.body.appendChild(list); // (out of the status bar, which clips it) - placed over the box each time it opens
+    const place = () => { const r = w.getBoundingClientRect(); list.style.left = Math.max(6, Math.min(r.left, window.innerWidth - list.offsetWidth - 6)) + 'px'; list.style.bottom = (window.innerHeight - r.top + 4) + 'px'; };
+    const all = () => Array.from(sel.options).filter(o => o.value).map(o => ({ v: o.value, t: o.textContent }));
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const mark = (t, q) => { const i = t.toLowerCase().indexOf(q); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + q.length)) + '</b>' + esc(t.slice(i + q.length)); };
+    function show() {
+      const q = inp.value.trim().toLowerCase(); x.style.display = inp.value ? '' : 'none';
+      const A = all(); hits = !q ? A : A.filter(o => o.t.toLowerCase().includes(q)).sort((a, b) => (a.v.toLowerCase().startsWith(q) ? 0 : 1) - (b.v.toLowerCase().startsWith(q) ? 0 : 1));
+      hi = hits.length ? (q ? 0 : Math.max(0, hits.findIndex(o => o.v === sel.value))) : -1;
+      list.innerHTML = hits.length ? hits.map((o, i) => '<div data-i="' + i + '"' + (i === hi ? ' class="hi"' : '') + '>' + mark(o.t, q) + '</div>').join('') : '<div class="none">' + (A.length ? 'No station matches' : 'Stations still loading…') + '</div>';
+      list.style.display = 'block'; place();
+    }
+    function pick(o) { if (!o) return; sel.value = o.v; sel.dispatchEvent(new Event('change')); inp.value = o.t; x.style.display = ''; list.style.display = 'none'; inp.blur(); }
+    const move = d => { if (!hits.length) return; hi = (hi + d + hits.length) % hits.length; Array.from(list.children).forEach((c, i) => c.classList.toggle('hi', i === hi)); const c = list.children[hi]; if (c) c.scrollIntoView({ block: 'nearest' }); };
+    inp.addEventListener('input', show); inp.addEventListener('focus', () => { inp.select(); show(); const c = list.children[hi]; if (c) c.scrollIntoView({ block: 'nearest' }); });
+    inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); pick(hits[hi]); } else if (e.key === 'Escape') { list.style.display = 'none'; inp.blur(); } });
+    list.addEventListener('pointerdown', e => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); pick(hits[+d.dataset.i]); } });
+    inp.addEventListener('blur', () => setTimeout(() => { list.style.display = 'none'; }, 150));
+    const dd = $('stn-search-dd');
+    dd.addEventListener('pointerdown', e => { e.preventDefault(); if (list.style.display === 'block') { list.style.display = 'none'; inp.blur(); return; }
+      inp.focus({ preventScroll: true }); inp.value = ''; show(); const c = list.children[hi]; if (c) c.scrollIntoView({ block: 'nearest' }); }); // (the whole list, as the old drop-down)
+    x.addEventListener('pointerdown', e => { e.preventDefault(); inp.value = ''; x.style.display = 'none'; sel.value = ''; sel.dispatchEvent(new Event('change')); list.style.display = 'none'; });
+  }
+
+  // ── 3) ALBERTA STRIKES + AB WARNINGS/WATCHES as one panel (desktop): the warnings/watches box is moved inside the strikes
+  // panel as its second section (one box, matching titles, counts and text sizes). On a phone (600 px or less) it goes back to
+  // being its own panel, as the bottom combo bar needs. The page's own show / hide / collapse of each part keeps working.
+  function abMerge() {
+    const ab = $('ab-panel'), al = $('ab-alerts-panel'); if (!ab || !al) return;
+    const home = document.createComment('ab-alerts-panel home'); al.parentNode.insertBefore(home, al); // (where it goes back to)
+    const place = () => {
+      const desk = window.innerWidth > 600;
+      if (desk && al.parentNode !== ab) { ab.appendChild(al); al.style.top = ''; al.style.right = ''; }
+      else if (!desk && al.parentNode === ab) home.parentNode.insertBefore(al, home);
+      document.body.classList.toggle('abm', desk);
+    };
+    try { const orig = positionAbAlertsPanel; positionAbAlertsPanel = function () { place(); if (window.innerWidth <= 600) return orig.apply(this, arguments); }; } catch (e) { }
+    window.addEventListener('resize', place); place();
+  }
+
+  // ── 4) KEEP CLEAR OF THE WEATHER WARNING: while the warning banner (top centre) is up, the Alberta panel and the phone's combo
+  // bar move down below it; while the minimised warning pill (top left) is up, the combo bar moves right of it.
+  function keepClear() {
+    let ro = null, mo = null, seen = null;
+    const upd = () => {
+      const bn = $('alert-banner'), pl = $('alert-min-pill');
+      const bv = bn && getComputedStyle(bn).display !== 'none' && bn.offsetHeight > 0, pv = pl && pl.offsetHeight > 0;
+      // (on a computer the Alberta panel only moves if the banner actually reaches over it)
+      const ab = $('ab-panel'), br = bv ? bn.getBoundingClientRect() : null, hits = br && (window.innerWidth <= 600 || !ab || !ab.offsetWidth || br.right > ab.getBoundingClientRect().left - 8);
+      const top = hits ? Math.max(0, br.bottom + 6 - 8) : 0, left = pv ? pl.getBoundingClientRect().right + 6 - 10 : 0;
+      const rs = document.documentElement.style; rs.setProperty('--ap-top', Math.round(top) + 'px'); rs.setProperty('--ap-left', Math.round(Math.max(0, left)) + 'px');
+      if (bn !== seen) { seen = bn; if (ro) ro.disconnect(); if (mo) mo.disconnect();
+        if (bn) { if (window.ResizeObserver) { ro = new ResizeObserver(upd); ro.observe(bn); } mo = new MutationObserver(() => setTimeout(upd, 0)); mo.observe(bn, { attributes: true, attributeFilter: ['style', 'class'] }); } } // (the banner shown / hidden / resized)
+      try { if (typeof repositionOpenComboPanel === 'function') repositionOpenComboPanel(); } catch (e) { }
+    };
+    new MutationObserver(() => setTimeout(upd, 0)).observe(document.body, { childList: true });
+    window.addEventListener('resize', upd); upd();
+  }
+
+  function init() { try { balls(); } catch (e) { console.warn('[balls]', e); } try { stationSearch(); } catch (e) { console.warn('[station search]', e); } try { abMerge(); } catch (e) { console.warn('[ab panels]', e); } try { keepClear(); } catch (e) { console.warn('[keep clear]', e); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
