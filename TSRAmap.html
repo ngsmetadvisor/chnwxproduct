@@ -8359,12 +8359,12 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
     return { st: out, charts };
   }
   function load() {
-    if (loading) return loading; st('loading the soundings…');
+    if (loading) return loading; st('loading the soundings…'); document.body.classList.add('ua-loading'); // (2026-12-02, CN) balls not clickable until loaded
     loading = fetch(SRC, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(s => {
       const P = parse(s); if (!P.st.length) throw new Error('no stations found in the page');
-      live = P.st; png = P.charts; if (LG) LG.remove(); LG = null; if (on) show(true);
+      live = P.st; png = P.charts; if (LG) LG.remove(); LG = null; document.body.classList.remove('ua-loading'); if (on) show(true);
       st((when ? 'data ' + when + ' · ' : '') + 'left 00Z / right 12Z, green = in · click a ball for the charts');
-    }).catch(e => { loading = null; st('could not read the sounding page (' + (e.message || e) + ') - stations only', '#b00'); });
+    }).catch(e => { loading = null; document.body.classList.remove('ua-loading'); st('could not read the sounding page (' + (e.message || e) + ') - stations only', '#b00'); });
     return loading;
   }
   // the charts of both runs side by side in a new tab (as the LLJ page's openSoundingBoth)
@@ -8391,18 +8391,46 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
       if (!on || !document.elementsFromPoint) return;
       const hits = document.elementsFromPoint(e.clientX, e.clientY), i = hits.findIndex(el => el.closest && el.closest('.ua-stn'));
       if (i < 0) return;
+      if (document.body.classList.contains('ua-loading')) { e.stopPropagation(); e.preventDefault(); return; } // (still loading: the tap does nothing)
       const above = hits.slice(0, i).some(el => el.tagName !== 'CANVAS' && !(el.closest && el.closest('.ua-stn')) && !(el.classList && el.classList.contains('leaflet-tooltip'))); // (the full-map canvases of drawn layers don't count - only a marker or label really on top)
       if (above) return; // (another layer's marker or label is on top here - let it have the tap)
       const st = hits[i].closest('.ua-stn'), el = hits[i].closest('[onclick]') || st.querySelector('[onclick]'), m = /uaOpenSounding\('([^']*)'\)/.exec(el ? el.getAttribute('onclick') : '');
       e.stopPropagation(); e.preventDefault();
-      if (m) window.uaOpenSounding(m[1]); else window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener');
+      let mk = null; if (LG) LG.eachLayer(x => { if (x._icon === st) mk = x; });
+      if (mk) uaPopup(mk); else if (m) window.uaOpenSounding(m[1]); else window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener');
     }, true);
+  }
+  // (2026-12-02, CN) a tap on a ball: a small box with its name, the charts and its spot in Google Maps
+  function uaPopup(mk) {
+    const ll = mk.getLatLng(), k = mk._uaKey || '', nm = mk._uaName || 'Upper air station';
+    const a = 'color:#88ccff;font-size:11px;text-decoration:none;display:block;margin-top:3px;';
+    const charts = k ? '<a href="#" style="' + a + '" onclick="uaOpenSounding(\'' + k.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;') + '\');return false;">📈 Sounding charts (00Z / 12Z)</a>'
+      : '<a href="https://ngsmetadvisor.github.io/UAanalysis/llj_obs/" target="_blank" rel="noopener" style="' + a + '">📈 LLJ / sounding page</a>';
+    L.popup({ maxWidth: 240 }).setLatLng(ll).setContent('<div style="font-family:monospace;font-size:11px;line-height:1.7;color:#ccc;min-width:160px;">'
+      + '<div style="font-size:13px;font-weight:700;color:#9fd3ff;margin-bottom:3px;">🎈 ' + esc(nm) + '</div>'
+      + '<div><span style="color:#666;">Lat&nbsp;&nbsp;</span>' + ll.lat.toFixed(2) + '°&nbsp;&nbsp;<span style="color:#666;">Lon&nbsp;&nbsp;</span>' + ll.lng.toFixed(2) + '°</div>'
+      + charts + '<a href="https://www.google.com/maps?q=' + ll.lat.toFixed(5) + ',' + ll.lng.toFixed(5) + '&t=k" target="_blank" rel="noopener" style="' + a + '">🗺 Open in Google Maps</a></div>').openOn(map);
+  }
+  window.uaShowPopup = mk => { if (document.body.classList.contains('ua-loading')) return; uaPopup(mk); };
+  // the station's name: from the fixed list (nearest within ~0.5°), else the first bold text of its tip
+  function uaName(lat, lon, tip) {
+    let best = null, bd = 0.5; UA.forEach(([id, nm, la, lo]) => { const d = Math.hypot(la - lat, (lo - lon) * Math.cos(lat * Math.PI / 180)); if (d < bd) { bd = d; best = nm; } });
+    if (best) return best; const b = /<b>([^<]+)<\/b>/.exec(tip || ''); return b ? b[1].trim() : '';
+  }
+  // its name shown on the map just above the ball (above the whole icon, so the page's own labels under it stay clear)
+  function nameTag(lat, lon, nm, anchorY) {
+    return L.marker([lat, lon], { pane: uaPane(), interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'ua-name', html: esc(nm), iconSize: [150, 12], iconAnchor: [75, anchorY + 14] }) });
   }
   function show(v) {
     on = v; if (typeof map === 'undefined') return; uaPane(); uaTap();
-    if (!LG) LG = L.layerGroup(live
-      ? live.map(q => L.marker([q.lat, q.lon], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: q.html, iconSize: q.size, iconAnchor: q.anchor }) }).bindTooltip(q.tip, { sticky: true }))
-      : UA.map(([id, nm, la, lo]) => L.marker([la, lo], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: plain, iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindTooltip('<b>' + esc(nm) + '</b> (' + id + ')<br><span style="color:#666">sounding status loading…</span>', { sticky: true })));
+    if (!LG) { const items = [];
+      if (live) live.forEach(q => { const nm = uaName(q.lat, q.lon, q.tip), km = /uaOpenSounding\('([^']*)'\)/.exec(q.html);
+        const mk = L.marker([q.lat, q.lon], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: q.html, iconSize: q.size, iconAnchor: q.anchor }) }).bindTooltip(q.tip, { sticky: true });
+        mk._uaName = nm; mk._uaKey = km ? km[1] : ''; items.push(mk); if (nm) items.push(nameTag(q.lat, q.lon, nm, q.anchor[1])); });
+      else UA.forEach(([id, nm, la, lo]) => { const mk = L.marker([la, lo], { pane: uaPane(), keyboard: false, icon: L.divIcon({ className: 'ua-stn', html: plain, iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindTooltip('<b>' + esc(nm) + '</b> (' + id + ')<br><span style="color:#666">sounding status loading…</span>', { sticky: true });
+        mk._uaName = nm; items.push(mk, nameTag(la, lo, nm, 10)); });
+      LG = L.layerGroup(items); }
     if (v) { LG.addTo(map); if (!live) load(); } else LG.remove();
     const b = $('ua-toggle'); if (b) b.classList.toggle('active', v);
   }
@@ -8539,15 +8567,17 @@ body.abm #ab-panel { min-width: 300px; max-width: 420px; }
     const mk = (id, icon, title) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'ap-ball'; b.title = title; b.innerHTML = '<span class="tb-icon">' + icon + '</span>'; return b; };
     const lb = mk('layers-ball', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 21 7l-9 4.5L3 7z" fill="currentColor" fill-opacity=".25"/><path d="M3 11.5l9 4.5 9-4.5"/><path d="M3 16l9 4.5 9-4.5"/></svg>', 'Layers - tap to show / hide the layer buttons'); lb.insertAdjacentHTML('beforeend', '<span class="lm-n"></span>');
     const sb = mk('storm-ball', '⛈', 'Storm tracking / radar panel - tap to open / close');
-    const TAG = { 'zone-toggle': 'Forecast zones', 'ec-lightning-toggle': 'Environment Canada 12hr lightning', 'station-toggle': 'RAWS stations', 'ua-toggle': 'Upper Air stations',
+    const TAG = { 'zone-toggle': 'Forecast zones', 'ec-lightning-toggle': 'Environment Canada lightning', 'station-toggle': 'RAWS stations', 'ua-toggle': 'Upper Air stations',
       'airport-toggle': 'Tanker base', 'alerts-toggle': 'Weather warning / Alberta / Canada', 'fires-btn': 'Live wildfire in Alberta', 'radar-toggle': 'Radar' };
     // each ball with its name beside it (the name is its own element, so the page re-labelling a button can't remove it; tapping the name = tapping the ball)
     LAYERS.map($).filter(Boolean).forEach(b => { b.classList.add('ap-ball'); b.title = TAG[b.id] || b.title;
-      const row = document.createElement('div'), tag = document.createElement('span'); row.className = 'ap-row'; tag.className = 'ap-tag'; tag.textContent = TAG[b.id] || '';
+      const row = document.createElement('div'), tag = document.createElement('span'); row.className = 'ap-row'; tag.className = 'ap-tag'; tag.innerHTML = '<span class="ap-txt"></span>'; const txt = tag.lastChild; txt.textContent = TAG[b.id] || '';
       tag.addEventListener('click', e => { e.stopPropagation(); b.click(); }); row.append(tag, b); list.appendChild(row);
       const sync = () => { row.classList.toggle('on', b.classList.contains('active'));
         if (b.id === 'alerts-toggle') { let sc = ''; try { sc = alertsVisible ? alertsScope : ''; } catch (e) { }
-          tag.innerHTML = 'Weather warning' + (sc ? '' : ' <i>(off)</i>') + ' / ' + (sc === 'AB' ? '<b>Alberta</b>' : '<i>Alberta</i>') + ' / ' + (sc === 'CA' ? '<b>Canada</b>' : '<i>Canada</i>'); } };
+          txt.innerHTML = 'Weather warning' + (sc ? '' : ' <i>(off)</i>') + ' / ' + (sc === 'AB' ? '<b>Alberta</b>' : '<i>Alberta</i>') + ' / ' + (sc === 'CA' ? '<b>Canada</b>' : '<i>Canada</i>'); }
+        if (b.id === 'ec-lightning-toggle') { let h = 0; try { h = ecLightningEnabled ? ecLightningWindowH : 0; } catch (e) { } // (2026-12-02, CN) same style as the weather warning: off -> 3hr -> 12hr
+          txt.innerHTML = 'Environment Canada lightning' + (h ? '' : ' <i>(off)</i>') + ' / ' + (h === 3 ? '<b>3hr</b>' : '<i>3hr</i>') + ' / ' + (h === 12 ? '<b>12hr</b>' : '<i>12hr</i>'); } };
       new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }); sync(); });
     R.append(list, lb, sb);
     [['gps-btn', 'Find me'], ['basemap-btn', 'Map'], ['compass-menu-btn', 'Compass']].forEach(([id, tag]) => { const b = $(id); if (b) { b.classList.add('ap-ball'); b.dataset.tag = tag; Lc.appendChild(b); } });
@@ -8657,6 +8687,165 @@ body.abm #ab-panel { min-width: 300px; max-width: 420px; }
   }
 
   function init() { try { balls(); } catch (e) { console.warn('[balls]', e); } try { stationSearch(); } catch (e) { console.warn('[station search]', e); } try { abMerge(); } catch (e) { console.warn('[ab panels]', e); } try { keepClear(); } catch (e) { console.warn('[keep clear]', e); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<style>
+/* (2026-12-02, CN) phone bottom bar: smaller text so Find Station / Zoom to Zone / Live Wx / mode all fit on one line */
+@media (max-width: 600px) {
+  #status { padding-left: 6px !important; padding-right: 6px !important; gap: 4px !important; }
+  #status-station-finder { gap: 4px !important; }
+  #stn-search-wrap { flex: 1 1 0 !important; min-width: 0 !important; }
+  #stn-search { font-size: 12px !important; height: 28px; padding: 3px 20px 3px 5px !important; }
+  #stn-search:not(:placeholder-shown) { padding-right: 36px !important; }
+  #stn-search-x { right: 20px !important; }
+  #stn-search-dd { width: 18px !important; }
+  #status-station-finder select { flex: 1 1 0 !important; min-width: 0 !important; max-width: none !important; font-size: 12px !important; height: 28px; padding: 3px 2px !important; }
+  #live-wx-btn { font-size: 11px !important; padding: 5px 6px !important; }
+  #mode-toggle-btn { margin-left: 0 !important; padding: 4px 6px !important; }
+}
+
+/* (2026-12-02, CN) layer names: solid (map no longer shows through); on = coloured border */
+/* (2026-12-02, CN) light chips with dark text - readable over any map */
+.ap-tag { background: #eef1f6 !important; color: #1a2234 !important; border: 1px solid #b8c2d4 !important; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,0.55) !important; }
+.ap-tag i { color: #8a93a6 !important; font-weight: 400; }
+.ap-tag b { color: #0b6b30 !important; }
+.ap-row.on .ap-tag { background: #dff7e7 !important; color: #0b3d1e !important; border: 1.5px solid #1fbf5a !important; }
+@media (max-width: 600px) { /* long names wrap instead of running off the left edge */
+  .ap-tag { white-space: normal !important; max-width: calc(100vw - 84px); font-size: 11px !important; line-height: 1.3; padding: 4px 8px !important; }
+}
+
+/* (2026-12-02, CN) tanker base name moved above its plane when it would cover a station ID */
+.airport-label.lbl-up { transform: translateY(-44px); }
+
+/* (2026-12-02, CN) upper-air balls dimmed and not clickable while the soundings load */
+body.ua-loading .ua-stn { opacity: 0.45; cursor: progress !important; }
+body.ua-loading .ua-stn * { cursor: progress !important; }
+/* (2026-12-02, CN) upper-air station names on the map */
+.ua-name { color: #9fd3ff; font-family: monospace; font-size: 10px; white-space: nowrap; text-align: center; line-height: 12px; pointer-events: none; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
+
+/* (2026-12-02, CN) "more than one thing here" chooser */
+#tap-pick { position: fixed; z-index: 5000; min-width: 210px; max-width: min(320px, 92vw); max-height: 55vh; overflow-y: auto; display: none;
+  background: rgba(8,8,18,0.98); border: 0.5px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 4px; box-shadow: 0 6px 22px rgba(0,0,0,0.7);
+  font-family: monospace; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
+#tap-pick .tp-hd { font-size: 10px; color: #888; padding: 4px 8px 5px; letter-spacing: 0.04em; border-bottom: 0.5px solid rgba(255,255,255,0.1); margin-bottom: 3px; }
+#tap-pick .tp-it { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 7px; cursor: pointer; font-size: 13px; color: #ddd; }
+#tap-pick .tp-it:hover, #tap-pick .tp-it:active { background: rgba(255,255,255,0.1); }
+#tap-pick .tp-ic { width: 20px; text-align: center; flex-shrink: 0; font-size: 15px; }
+#tap-pick .tp-k { color: #888; font-size: 10px; display: block; }
+#tap-pick .tp-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+<script>
+(function () {
+  // ── 1) TAP CHOOSER: when a tap lands where two or more clickable things are (station IDs, tanker bases, fires, upper-air balls,
+  // warning circles, EC lightning ...), show a short list instead of guessing. One thing under the finger: works as before.
+  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  let box = null, openedAt = 0;
+  const strip = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+  const tipOf = l => { try { const t = l.getTooltip && l.getTooltip(); if (!t) return ''; let c = t.getContent(); if (typeof c === 'function') c = c(l); return strip(c && c.outerHTML ? c.outerHTML : c); } catch (e) { return ''; } };
+  const paneOff = l => { try { const p = map.getPane(l.options.pane); return p && getComputedStyle(p).pointerEvents === 'none'; } catch (e) { return false; } };
+
+  function describe(l) {
+    const ic = l._icon, pane = l.options.pane || '';
+    if (l._stationId) { const s = (typeof stations !== 'undefined' && stations[l._stationId]) || {}; return { ic: '📍', k: 'RAWS station', n: l._stationId + (s.name ? ' · ' + s.name : '') }; }
+    if (pane === 'airports') { const t = ic && ic.querySelector('.airport-label'); return { ic: '✈︎', k: 'Tanker base', n: t ? t.textContent.trim() : 'Tanker base' }; }
+    if (pane === 'fires') return { ic: '🔥', k: 'Wildfire', n: tipOf(l) || 'Fire' };
+    if (ic && ic.classList.contains('ua-stn')) return { ic: '🎈', k: 'Upper Air station', n: l._uaName || (tipOf(l).split(/sounding|data|left/i)[0] || 'Upper Air').trim() };
+    if (pane === 'alertCircles') {
+      const ll = l.getLatLng(); let id = '';
+      try { const m = stationLabelMarkers.find(x => x.getLatLng().equals(ll)); if (m) id = m._stationId; } catch (e) { }
+      return { ic: '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid ' + (l.options.color || '#f0f') + '"></span>', k: 'Warning / watch', n: id ? 'at ' + id : (tipOf(l) || 'Alert area') };
+    }
+    if (pane === 'ecLightningPane') return { ic: '⚡', k: 'EC lightning', n: tipOf(l) || 'Lightning' };
+    return { ic: '•', k: 'Map item', n: tipOf(l) || (ic && strip(ic.innerHTML)) || 'Item' };
+  }
+
+  // everything clickable at this screen point (markers: their hit area; small circles: radius + a finger's slack)
+  function hitsAt(cx, cy) {
+    const out = [], slack = coarse ? 8 : 3, cr = map.getContainer().getBoundingClientRect();
+    map.eachLayer(l => {
+      try {
+        if (l.options.interactive === false || paneOff(l)) return;
+        if (l._icon && l._icon.classList.contains('ua-stn') && document.body.classList.contains('ua-loading')) return; // (upper-air balls still loading)
+        if (l instanceof L.Marker) {
+          if (!l._icon || l._icon.style.display === 'none' || getComputedStyle(l._icon).visibility === 'hidden') return;
+          const r = l._icon.getBoundingClientRect(); if (!r.width) return;
+          if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
+            const p = map.latLngToContainerPoint(l.getLatLng()); out.push({ l, d: Math.hypot(cr.left + p.x - cx, cr.top + p.y - cy) });
+          }
+        } else if (l instanceof L.CircleMarker && !(l instanceof L.Circle) && l._radius <= 22) {
+          const p = map.latLngToContainerPoint(l.getLatLng()), d = Math.hypot(cr.left + p.x - cx, cr.top + p.y - cy);
+          if (d <= l._radius + slack) out.push({ l, d });
+        }
+      } catch (e) { }
+    });
+    return out.sort((a, b) => a.d - b.d);
+  }
+
+  function activate(l, cx, cy) {
+    try { _markerClickHandledAt = Date.now(); } catch (e) { }
+    const ic = l._icon;
+    if (ic && ic.classList.contains('ua-stn')) { // upper-air ball: its charts (as its own tap does)
+      if (window.uaShowPopup) { window.uaShowPopup(l); return; }
+      const el = ic.querySelector('[onclick]'), m = /uaOpenSounding\('([^']*)'\)/.exec(el ? el.getAttribute('onclick') : '');
+      if (m && window.uaOpenSounding) window.uaOpenSounding(m[1]); else window.open('https://ngsmetadvisor.github.io/UAanalysis/llj_obs/', '_blank', 'noopener');
+      return;
+    }
+    if (l._stationId && typeof showStationPopup === 'function') { showStationPopup(l._stationId); return; }
+    const ll = l.getLatLng(), cp = map.latLngToContainerPoint(ll), r = map.getContainer().getBoundingClientRect();
+    const oe = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + cp.x, clientY: r.top + cp.y, view: window });
+    l.fire('click', { latlng: ll, layerPoint: map.latLngToLayerPoint(ll), containerPoint: cp, originalEvent: oe }, true);
+  }
+
+  function closeBox() { if (box) box.style.display = 'none'; }
+  function showBox(list, cx, cy) {
+    if (!box) {
+      box = document.createElement('div'); box.id = 'tap-pick'; document.body.appendChild(box);
+      document.addEventListener('pointerdown', e => { if (box.style.display === 'block' && !box.contains(e.target)) { closeBox(); openedAt = Date.now(); } }, true);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); });
+      map.on('movestart zoomstart', closeBox);
+    }
+    box.innerHTML = '<div class="tp-hd">' + list.length + ' things here - pick one</div>' + list.map((h, i) => {
+      const x = describe(h.l), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      return '<div class="tp-it" data-i="' + i + '"><span class="tp-ic">' + x.ic + '</span><span class="tp-n"><span class="tp-k">' + esc(x.k) + '</span>' + esc(x.n) + '</span></div>';
+    }).join('');
+    box.onclick = e => { const it = e.target.closest('.tp-it'); if (!it) return; e.stopPropagation(); closeBox(); activate(list[+it.dataset.i].l, cx, cy); };
+    box.style.display = 'block';
+    const w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, cx - w / 2)) + 'px';
+    box.style.top = Math.max(6, Math.min(window.innerHeight - h - 6, cy + 14 + h > window.innerHeight - 6 ? cy - h - 14 : cy + 14)) + 'px';
+    openedAt = Date.now();
+  }
+
+  function init() {
+    if (typeof map === 'undefined' || !map.getContainer) { setTimeout(init, 300); return; }
+    const C = map.getContainer();
+    window.addEventListener('click', e => {
+      if (!C.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('.leaflet-popup, .leaflet-control, #tap-pick')) return;
+      if (Date.now() - openedAt < 350) { e.stopImmediatePropagation(); e.preventDefault(); return; } // (the tap that closed the list)
+      try { if (_addViewPicking || _mockGpsPicking) return; } catch (x) { } // (picking a spot on the map: leave it alone)
+      try { if (map.dragging && map.dragging.moved()) return; } catch (x) { }
+      const list = hitsAt(e.clientX, e.clientY);
+      if (list.length < 2) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      showBox(list, e.clientX, e.clientY);
+    }, true);
+
+    // ── 2) LABELS: a tanker base name that would cover a station ID goes above its plane instead
+    let tmr = 0;
+    const declutter = () => {
+      clearTimeout(tmr); tmr = setTimeout(() => {
+        const st = Array.from(document.querySelectorAll('.stn-label')).map(e => e.getBoundingClientRect()).filter(r => r.width);
+        document.querySelectorAll('.airport-label').forEach(lb => {
+          lb.classList.remove('lbl-up'); if (!st.length) return;
+          const r = lb.getBoundingClientRect(), tw = lb.scrollWidth, cxm = (r.left + r.right) / 2, a = { l: cxm - tw / 2, r: cxm + tw / 2, t: r.top, b: r.bottom };
+          if (st.some(s => s.left < a.r && s.right > a.l && s.top < a.b && s.bottom > a.t)) lb.classList.add('lbl-up');
+        });
+      }, 150);
+    };
+    map.on('zoomend moveend layeradd', declutter); declutter();
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
