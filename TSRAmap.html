@@ -151,6 +151,12 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 .fc-btn.active { background: rgba(100,180,255,0.15); border-color: #88ccff; color: #88ccff; }
 #anim-play-btn { background: transparent; border: 0.5px solid rgba(100,180,255,0.4); color: #88ccff; font-size: 13px; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 #anim-scrub { flex: 1; accent-color: #88ccff; cursor: pointer; }
+#anim-balls { display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 2px; cursor: pointer; touch-action: none; flex-shrink: 0; }
+#anim-balls .ab { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(136,204,255,0.55); background: transparent; transition: all 0.12s; flex-shrink: 0; }
+#anim-balls .ab.seen { background: rgba(136,204,255,0.35); }
+#anim-balls .ab.pending { opacity: 0.3; }
+#anim-balls .ab.latest { border-color: #ffdd00; }
+#anim-balls .ab.cur { width: 13px; height: 13px; background: #88ccff; border-color: #fff; box-shadow: 0 0 6px #88ccff; }
 #anim-time-label { font-size: 10px; color: #88ccff; min-width: 68px; text-align: right; flex-shrink: 0; white-space: nowrap; }
 #anim-speed-btn { background: transparent; border: 0.5px solid rgba(100,180,255,0.3); color: rgba(136,204,255,0.7); font-size: 9px; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
 
@@ -462,7 +468,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
         </select>
         <input id="radar-opacity" type="range" min="10" max="90" value="80" title="Opacity">
 <button id="legend-toggle-btn" title="Toggle precip legend" style="display:none;background:transparent;border:0.5px solid rgba(100,180,255,0.3);color:rgba(136,204,255,0.6);font-size:10px;padding:2px 7px;border-radius:8px;cursor:pointer;white-space:nowrap;">Legend</button>
-        <input id="anim-scrub" type="range" min="0" max="11" value="11" step="1" style="width:45px;">
+        <input id="anim-scrub" type="range" min="0" max="11" value="11" step="1" style="display:none;">
+        <div id="anim-balls" title="Radar frames - tap or drag"></div>
         <span id="anim-time-label">--:--</span>
         
         <button id="anim-speed-btn">1×</button>
@@ -5201,10 +5208,41 @@ function showFrame(idx){
   animFrame=idx; updateAnimUI();
   updateRadarMaxCurrent();
 }
+// Frame "balls": one dot per radar frame (current = big glowing ball, latest frame = yellow ring,
+// frames still loading = faded). Tap or drag across them to scrub. Reads radarLayers directly, so no parallel state.
+function renderAnimBalls(){
+  const box=document.getElementById('anim-balls');
+  if(!box) return;
+  if(box.children.length!==radarLayers.length){
+    box.innerHTML=radarLayers.map((_,i)=>'<span class="ab" data-i="'+i+'"></span>').join('');
+  }
+  [...box.children].forEach((el,i)=>{
+    el.classList.toggle('cur',i===animFrame);
+    el.classList.toggle('seen',i<animFrame);
+    el.classList.toggle('latest',i===radarLayers.length-1);
+    el.classList.toggle('pending',!radarLayers[i].loaded && radarLayersMode==='multi' && !radarFramesLoaded);
+  });
+}
+(function initAnimBalls(){
+  const box=document.getElementById('anim-balls');
+  if(!box) return;
+  let down=false;
+  const pick=e=>{
+    const r=box.getBoundingClientRect(), n=radarLayers.length;
+    if(!n) return;
+    const i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));
+    if(i===animFrame && !animPlaying) return;
+    stopAnim(); animPlaying=false; showFrame(i);
+  };
+  box.addEventListener('pointerdown',e=>{ down=true; box.setPointerCapture(e.pointerId); pick(e); });
+  box.addEventListener('pointermove',e=>{ if(down) pick(e); });
+  ['pointerup','pointercancel'].forEach(ev=>box.addEventListener(ev,()=>{ down=false; }));
+})();
 function updateAnimUI(){
   if(!radarLayers.length)return;
   const r=radarLayers[animFrame];
   document.getElementById('anim-scrub').value=animFrame;
+  renderAnimBalls();
   document.getElementById('anim-time-label').textContent=fmtTime(r?r.time:null);
   document.getElementById('anim-play-btn').textContent=animPlaying?'⏸':'▶';
 }
@@ -5591,20 +5629,26 @@ RADAR_MAX_MIN_CHAIN=4;
   if(radarMaxEnabled) runRadarMaxDetectionFast();
 });
 
+// Shared: places a popup next to its button, flipping ABOVE the button when there isn't room below
+// (the storm panel now lives at the bottom of the screen, so popups must open upward).
+function placePopupNear(panel,btn){
+  const br=btn.getBoundingClientRect();
+  panel.style.display='block';
+  panel.style.maxHeight=(window.innerHeight-16)+'px';
+  panel.style.overflowY='auto';
+  const pw=panel.offsetWidth||220, ph=panel.offsetHeight;
+  let left=Math.max(8,Math.min(br.right-pw,window.innerWidth-pw-8));
+  let top=br.bottom+6;
+  if(top+ph>window.innerHeight-8) top=Math.max(8,br.top-ph-6);
+  panel.style.left=left+'px';
+  panel.style.top=top+'px';
+}
 (function initRadarMaxSettings(){
   const btn=document.getElementById('radar-max-settings-btn');
   const panel=document.getElementById('radar-max-settings-panel');
   const closeBtn=document.getElementById('radar-max-settings-close');
   if(!btn||!panel) return;
-  function positionPanel(){
-    const br=btn.getBoundingClientRect();
-    const pw=220;
-    let left=br.right-pw;
-    if(left<8) left=8;
-    panel.style.left=left+'px';
-    panel.style.top=(br.bottom+6)+'px';
-  }
-  function openPanel(){ positionPanel(); panel.style.display='block'; }
+  function openPanel(){ placePopupNear(panel,btn); }
   function closePanel(){ panel.style.display='none'; }
   btn.addEventListener('click', e=>{
     e.stopPropagation();
@@ -5664,15 +5708,9 @@ function openHailSizePanel(btn){
   const panel=document.getElementById('hail-size-settings-panel');
   const slider=document.getElementById('hail-size-slider');
   if(!panel||!slider) return;
-  const br=btn.getBoundingClientRect();
-  const pw=220;
-  let left=br.right-pw;
-  if(left<8) left=8;
-  panel.style.left=left+'px';
-  panel.style.top=(br.bottom+6)+'px';
   slider.value=_hailSizeIdxForMM(HAIL_LARGE_THRESHOLD_MM);
   _updateHailSizeLabel(parseInt(slider.value));
-  panel.style.display='block';
+  placePopupNear(panel,btn);
 }
 document.getElementById('radar-opacity').addEventListener('input',function(){
   radarOpacity=parseInt(this.value)/100;
@@ -8228,7 +8266,20 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
 /* the storm-tracking (radar) panel: closed until its ball is pressed, then just left of the right-hand balls */
 body.rp-closed #radar-panel { display: none !important; }
 #radar-panel { top: auto !important; bottom: var(--ball-b) !important; right: 66px !important; }
-@media (max-width: 600px) { #radar-panel { left: 10px !important; right: 66px !important; } }
+/* mobile: sit above BOTH ball columns (left column = 3 balls ~152px tall) so no ball covers the panel's left button */
+@media (max-width: 600px) { #radar-panel { left: 10px !important; right: 10px !important; bottom: calc(var(--ball-b) + 164px) !important; } }
+
+/* dark, thin scrollbars everywhere instead of the browser's white default */
+html { color-scheme: dark; }
+#status, #ab-panel, #ab-alerts-panel, #ab-alerts-list, #zone-list, #station-finder, #stn-search-list, #ecFcBody, #radar-top-row, #radar-panel-row {
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent;
+}
+#status::-webkit-scrollbar, #ab-panel::-webkit-scrollbar, #ab-alerts-list::-webkit-scrollbar, #station-finder::-webkit-scrollbar, #stn-search-list::-webkit-scrollbar { width: 3px; height: 3px; }
+#status::-webkit-scrollbar-thumb, #ab-panel::-webkit-scrollbar-thumb, #ab-alerts-list::-webkit-scrollbar-thumb, #station-finder::-webkit-scrollbar-thumb, #stn-search-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 2px; }
+
+/* radar button rows scroll by swipe only - no visible scrollbar (the thin-scrollbar rule above must not apply to them) */
+#radar-top-row, #radar-panel-row, #radar-panel { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+#radar-top-row::-webkit-scrollbar, #radar-panel-row::-webkit-scrollbar, #radar-panel::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 /* --ap-top / --ap-left: moved by keepClear() so nothing sits over the weather warning banner or its minimised pill */
 :root { --ap-top: 0px; --ap-left: 0px; }
 #mobile-combo-bar { top: calc(8px + var(--ap-top) + env(safe-area-inset-top, 0px)) !important; left: calc(10px + var(--ap-left)) !important; }
@@ -8403,6 +8454,5 @@ body.abm #ab-panel { min-width: 300px; max-width: 420px; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"d248488eb20a4d2b826c54b4bc097a87","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
