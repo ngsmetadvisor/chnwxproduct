@@ -451,7 +451,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
       <button id="radar-options-btn" title="Show/hide radar options">▼</button>
 <button id="radar-max-addview-btn" type="button" title="Track current view, keep existing storms" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:11px;padding:2px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;">+</button>
 <button id="radar-max-toggle" type="button" title="Track storm maxima across frames and mark with ✕" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:10px;padding:2px 7px;border-radius:8px;cursor:pointer;white-space:nowrap;">Track storms</button>
-<input id="radar-max-opacity-slider" type="range" min="10" max="100" value="70" title="Storm marker/trail/projection opacity" style="width:36px;accent-color:rgba(255,255,255,0.7);">
+<div id="anim-balls" title="Radar frames - tap or drag; tap the current ball to resume playback"></div>
 <span id="radar-max-count-badge"></span>
 <span id="radarStatus" title=""></span>
 <button id="radar-max-recalc-btn" type="button" title="Recalculate storm tracks now" style="background:transparent;border:0.5px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-size:11px;padding:2px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;">⟳</button>
@@ -469,7 +469,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
         <input id="radar-opacity" type="range" min="10" max="90" value="80" title="Opacity">
 <button id="legend-toggle-btn" title="Toggle precip legend" style="display:none;background:transparent;border:0.5px solid rgba(100,180,255,0.3);color:rgba(136,204,255,0.6);font-size:10px;padding:2px 7px;border-radius:8px;cursor:pointer;white-space:nowrap;">Legend</button>
         <input id="anim-scrub" type="range" min="0" max="11" value="11" step="1" style="display:none;">
-        <div id="anim-balls" title="Radar frames - tap or drag"></div>
         <span id="anim-time-label">--:--</span>
         
         <button id="anim-speed-btn">1×</button>
@@ -637,6 +636,12 @@ html, body { height: 100%; width: 100%; overflow: hidden; background: #0d0d1a; f
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-top:2px;border-top:0.5px solid rgba(255,255,255,0.1);padding-top:8px;">
       <span style="font-size:10px;color:#aaa;" title="Hide grey/white/black X markers and trails for tracks that lack enough data or have ended — only show currently-active projected storms">Hide weakened tracks</span>
       <input id="radar-max-onlyactive-toggle" type="checkbox" style="width:16px;height:16px;accent-color:#fff;cursor:pointer;">
+    </div>
+    <div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-bottom:3px;">
+        <span title="Opacity of storm markers, trails and projection lines">Marker opacity</span>
+      </div>
+      <input id="radar-max-opacity-slider" type="range" min="10" max="100" value="70" style="width:100%;accent-color:#fff;">
     </div>
     <button id="radar-max-reset-btn" type="button" style="width:100%;margin-top:2px;background:transparent;border:0.5px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.7);font-size:10px;padding:6px 0;border-radius:8px;cursor:pointer;">↺ Reset to defaults</button>
   </div>
@@ -5057,7 +5062,7 @@ return {time:new Date(f.time*1000).toISOString(), layer, loaded:false, host:f.ho
   let rvLoadedCount=0;
   radarLayers.forEach((r,idx)=>{
     r.layer.on('load',()=>{
-      r.loaded=true; rvLoadedCount++;
+      r.loaded=true; rvLoadedCount++; renderAnimBalls();
       setLoadProgress(20+Math.round(rvLoadedCount/radarLayers.length*80));
       if(rvLoadedCount===radarLayers.length){
         radarFramesLoaded=true;
@@ -5119,7 +5124,7 @@ radarLayers=times.map(time=>{
   let loadedCount=0;
   radarLayers.forEach((r,idx)=>{
 r.layer.on('load',()=>{
-      r.loaded=true; loadedCount++;
+      r.loaded=true; loadedCount++; renderAnimBalls();
       setLoadProgress(20+Math.round(loadedCount/radarLayers.length*80));
 if(loadedCount===radarLayers.length){
         document.getElementById('radarStatus').textContent='🌧 '+radarLayers.length+' frames';
@@ -5227,14 +5232,20 @@ function renderAnimBalls(){
   const box=document.getElementById('anim-balls');
   if(!box) return;
   let down=false;
-  const pick=e=>{
+  const idxAt=e=>{
     const r=box.getBoundingClientRect(), n=radarLayers.length;
-    if(!n) return;
-    const i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));
-    if(i===animFrame && !animPlaying) return;
+    return n?Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n))):-1;
+  };
+  const pick=e=>{
+    const i=idxAt(e);
+    if(i<0||(i===animFrame&&!animPlaying)) return;
     stopAnim(); animPlaying=false; showFrame(i);
   };
-  box.addEventListener('pointerdown',e=>{ down=true; box.setPointerCapture(e.pointerId); pick(e); });
+  box.addEventListener('pointerdown',e=>{
+    down=true; box.setPointerCapture(e.pointerId);
+    if(idxAt(e)===animFrame&&!animPlaying){ animPlaying=true; startAnim(); updateAnimUI(); down=false; return; } // tap the current ball while paused = resume
+    pick(e);
+  });
   box.addEventListener('pointermove',e=>{ if(down) pick(e); });
   ['pointerup','pointercancel'].forEach(ev=>box.addEventListener(ev,()=>{ down=false; }));
 })();
@@ -8267,7 +8278,18 @@ ctx2.fillText('Wind (' + unitLabel + ') · arrow = wind flow', 4, 10);
 body.rp-closed #radar-panel { display: none !important; }
 #radar-panel { top: auto !important; bottom: var(--ball-b) !important; right: 66px !important; }
 /* mobile: sit above BOTH ball columns (left column = 3 balls ~152px tall) so no ball covers the panel's left button */
-@media (max-width: 600px) { #radar-panel { left: 10px !important; right: 10px !important; bottom: calc(var(--ball-b) + 164px) !important; } }
+@media (max-width: 600px) {
+  #radar-panel { left: 8px !important; right: 8px !important; width: auto !important; max-width: calc(100vw - 16px) !important; bottom: calc(var(--ball-b) + 164px) !important; padding: 4px 8px !important; }
+  #radarStatus, #radar-max-count-badge { display: none !important; } /* descriptive text: not needed on mobile */
+  #radar-top-row { gap: 3px !important; }
+  #radar-max-toggle { padding: 2px 6px !important; }
+  #anim-balls { gap: 2px !important; }
+  #anim-balls .ab { width: 8px; height: 8px; }
+  #anim-balls .ab.cur { width: 11px; height: 11px; }
+  #anim-time-label { min-width: 0 !important; font-size: 9px !important; }
+}
+#anim-play-btn { display: none !important; } /* play/pause removed - tap a ball to pause, tap the current ball again to resume */
+#anim-balls .ab.pending { animation: pulse 1s infinite; }
 
 /* dark, thin scrollbars everywhere instead of the browser's white default */
 html { color-scheme: dark; }
@@ -8359,8 +8381,8 @@ body.abm #ab-panel { min-width: 300px; max-width: 420px; }
     lb.addEventListener('click', e => { e.stopPropagation(); openL(!list.classList.contains('open')); });
     document.addEventListener('pointerdown', e => { if (list.classList.contains('open') && !R.contains(e.target)) openL(false); }, true);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') openL(false); });
-    // Storm tracking: the radar / storm panel, closed at start
-    document.body.classList.add('rp-closed');
+    // Storm tracking: the radar / storm panel, open at start
+    document.body.classList.remove('rp-closed'); sb.classList.add('open'); // default ON: panel open at start
     sb.addEventListener('click', e => { e.stopPropagation(); const op = document.body.classList.toggle('rp-closed') === false; sb.classList.toggle('open', op); });
     // the storm-tracking ball only while the radar is on (radar off: the ball and its panel go away)
     const rt = $('radar-toggle'), rSync = () => { const on = !rt || rt.classList.contains('active'); sb.classList.toggle('ap-hide', !on);
