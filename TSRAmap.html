@@ -8575,9 +8575,9 @@ body.abm #ab-panel { min-width: 300px; max-width: 420px; }
       tag.addEventListener('click', e => { e.stopPropagation(); b.click(); }); row.append(tag, b); list.appendChild(row);
       const sync = () => { row.classList.toggle('on', b.classList.contains('active'));
         if (b.id === 'alerts-toggle') { let sc = ''; try { sc = alertsVisible ? alertsScope : ''; } catch (e) { }
-          txt.innerHTML = 'Weather warning' + (sc ? '' : ' <i>(off)</i>') + ' / ' + (sc === 'AB' ? '<b>Alberta</b>' : '<i>Alberta</i>') + ' / ' + (sc === 'CA' ? '<b>Canada</b>' : '<i>Canada</i>'); }
+          txt.innerHTML = 'Weather warning / ' + (sc === 'AB' ? '<b>Alberta</b>' : '<i>Alberta</i>') + ' / ' + (sc === 'CA' ? '<b>Canada</b>' : '<i>Canada</i>'); }
         if (b.id === 'ec-lightning-toggle') { let h = 0; try { h = ecLightningEnabled ? ecLightningWindowH : 0; } catch (e) { } // (2026-12-02, CN) same style as the weather warning: off -> 3hr -> 12hr
-          txt.innerHTML = 'Environment Canada lightning' + (h ? '' : ' <i>(off)</i>') + ' / ' + (h === 3 ? '<b>3hr</b>' : '<i>3hr</i>') + ' / ' + (h === 12 ? '<b>12hr</b>' : '<i>12hr</i>'); } };
+          txt.innerHTML = 'Environment Canada lightning / ' + (h === 3 ? '<b>3hr</b>' : '<i>3hr</i>') + ' / ' + (h === 12 ? '<b>12hr</b>' : '<i>12hr</i>'); } };
       new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }); sync(); });
     R.append(list, lb, sb);
     [['gps-btn', 'Find me'], ['basemap-btn', 'Map'], ['compass-menu-btn', 'Compass']].forEach(([id, tag]) => { const b = $(id); if (b) { b.classList.add('ap-ball'); b.dataset.tag = tag; Lc.appendChild(b); } });
