@@ -406,6 +406,7 @@
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1099,7 +1100,7 @@
     osm.addTo(map);
     L.control.layers({ 'OpenStreetMap': osm, 'Satellite': sat, 'Topography': topo }, null, { position: 'topright' }).addTo(map);
     markerLayer = L.layerGroup().addTo(map);
-    map.on('moveend', drawContour);
+    map.on('zoomend', drawContour);                     // contours are vector now: panning needs no redraw, only the label spacing depends on zoom
     map.createPane('zonePane').style.zIndex = 410;      // above the contour image, below the station markers
     showZones();                                        // zones are on by default
   }
@@ -1191,91 +1192,116 @@
 
   /* ---------- Map contours and station names ---------- */
   var STEPS = { temp: 2, rh: 10, wind: 5, gust: 5, rain: 0.5, cross: 5 };   // contour interval per element
+  var LIMITS = { rh: [0, 100], wind: [0, Infinity], gust: [0, Infinity], rain: [0, Infinity] };   // valid range, the analysis is clamped to it
+  var ISO_COL = '#123e7a', NODATA = -9999, contourTimer = null, fillRenderer = null, isoRenderer = null;
 
-  // Filled contours of the selected element, interpolated between stations (inverse-distance weighting)
-  // and drawn as an image over the current map view.
+  // Analysis from precipmap.html / SynopticChart.html: 2-pass Barnes (Koch-desJardins-Kocin), then bicubic refinement.
+  function barnesGrid(pts, latMin, latMax, lonMin, lonMax, getV) {
+    getV = getV || (d => parseFloat(d.slp));
+    const kx = Math.cos(((latMin + latMax) / 2) * Math.PI / 180);
+    const spanX = (lonMax - lonMin) * kx, spanY = latMax - latMin;
+    const nx = 90, ny = Math.max(20, Math.round(nx * spanY / spanX));
+    const P = pts.map(d => ({ x: (parseFloat(d.lon) - lonMin) * kx, y: latMax - parseFloat(d.lat), v: getV(d) }));
+    const dn = Math.sqrt(spanX * spanY) * (1 + Math.sqrt(P.length)) / (P.length - 1); // mean station spacing
+    const kappa = 5.052 * Math.pow(2 * dn / Math.PI, 2), gamma = 0.3;
+    const est = (x, y, f, kap) => { let s = 0, w = 0; for (const p of P) { const ww = Math.exp(-((p.x - x) ** 2 + (p.y - y) ** 2) / kap); s += ww * f(p); w += ww; } return w > 1e-12 ? s / w : 0; };
+    P.forEach(p => { p.r = p.v - est(p.x, p.y, q => q.v, kappa); });
+    const vals = new Float64Array(nx * ny), near = new Float64Array(nx * ny);
+    for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) {
+      const x = c / (nx - 1) * spanX, y = r / (ny - 1) * spanY;
+      vals[r * nx + c] = est(x, y, q => q.v, kappa) + est(x, y, q => q.r, kappa * gamma);
+      let b = Infinity; for (const p of P) { const d2 = (p.x - x) ** 2 + (p.y - y) ** 2; if (d2 < b) b = d2; }
+      near[r * nx + c] = Math.sqrt(b);
+    }
+    return { nx, ny, vals, near, maxNear: Math.max(1.2, dn * 1.5) };
+  }
+  function upsampleGrid(vals, nx, ny, f) {
+    const mx = (nx - 1) * f + 1, my = (ny - 1) * f + 1, out = new Float64Array(mx * my);
+    const at = (r, c) => vals[Math.max(0, Math.min(ny - 1, r)) * nx + Math.max(0, Math.min(nx - 1, c))];
+    const cr = (p0, p1, p2, p3, t) => 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+    for (let R = 0; R < my; R++) for (let C = 0; C < mx; C++) {
+      const y = R / f, x = C / f, r0 = Math.floor(y), c0 = Math.floor(x), ty = y - r0, tx = x - c0;
+      const row = (rr) => cr(at(rr, c0 - 1), at(rr, c0), at(rr, c0 + 1), at(rr, c0 + 2), tx);
+      out[R * mx + C] = cr(row(r0 - 1), row(r0), row(r0 + 1), row(r0 + 2), ty);
+    }
+    return { mx, my, vals: out };
+  }
+
+  // Contours of the selected element: Barnes analysis of the station values, d3 contour polygons (fill) and lines
+  // with labels, all as vector layers in lat/lon. drawContour is the entry point; it waits a moment so a burst of
+  // station updates draws once.
   function drawContour() {
+    clearTimeout(contourTimer);
+    contourTimer = setTimeout(buildContours, 120);
+  }
+  function buildContours() {
     if (!map) return;
-    var el = ELEMENTS[mapEl];
-    function hide() { if (contourLayer && map.hasLayer(contourLayer)) map.removeLayer(contourLayer); }
-    if (!contourMode || !el) { hide(); return; }
-    var size = map.getSize();
-    if (size.x < 50 || size.y < 50) return;
-
-    var pts = [];
+    if (!contourLayer) {                                        // first use: panes and layer group (fill under the zones pane, lines above it)
+      map.createPane('contourFill'); map.getPane('contourFill').style.zIndex = 405; map.getPane('contourFill').style.pointerEvents = 'none';
+      map.getPane('contourFill').style.opacity = 0.6;           // see-through amount of the whole contour fill
+      map.createPane('contourIso'); map.getPane('contourIso').style.zIndex = 415; map.getPane('contourIso').style.pointerEvents = 'none';
+      fillRenderer = L.svg({ pane: 'contourFill', padding: 0.5 });
+      isoRenderer = L.svg({ pane: 'contourIso', padding: 0.5 });
+      contourLayer = L.layerGroup();
+    }
+    contourLayer.clearLayers();
+    var el = ELEMENTS[mapEl], pts = [];
+    function hide() { if (map.hasLayer(contourLayer)) map.removeLayer(contourLayer); }
+    if (!contourMode || !el || !window.d3) { hide(); return; }
     stations.forEach(function (s) {
       var v = s.lat != null ? wget(s.data, el.key) : null;
-      if (v == null) return;
-      var p = map.latLngToContainerPoint([s.lat, s.lon]);
-      pts.push({ x: p.x, y: p.y, v: v });
+      if (v != null) pts.push({ lat: s.lat, lon: s.lon, v: v });
     });
-    if (pts.length < 3) { hide(); return; }
+    if (pts.length < 4) { hide(); return; }
 
-    var PAD = 0.25, ox = -size.x * PAD, oy = -size.y * PAD, pw = size.x * (1 + 2 * PAD), ph = size.y * (1 + 2 * PAD);
-    var GX = 48, GY = 40, val = [], dmin = [];
-    for (var gy = 0; gy <= GY; gy++) {
-      for (var gx = 0; gx <= GX; gx++) {
-        var px = ox + gx / GX * pw, py = oy + gy / GY * ph, sw = 0, sv = 0, dm = Infinity, k, d2, wgt;
-        for (k = 0; k < pts.length; k++) {
-          d2 = (pts[k].x - px) * (pts[k].x - px) + (pts[k].y - py) * (pts[k].y - py);
-          if (d2 < dm) dm = d2;
-          wgt = 1 / (d2 + 25);
-          sw += wgt; sv += wgt * pts[k].v;
-        }
-        val.push(sv / sw); dmin.push(Math.sqrt(dm));
-      }
-    }
+    var step = STEPS[mapEl], lim = LIMITS[mapEl] || [-Infinity, Infinity];
+    var lats = pts.map(d => d.lat), lons = pts.map(d => d.lon);
+    var latMin = Math.min.apply(null, lats) - 1.5, latMax = Math.max.apply(null, lats) + 1.5;
+    var lonMin = Math.min.apply(null, lons) - 1.5, lonMax = Math.max.apply(null, lons) + 1.5;
+    var g = barnesGrid(pts, latMin, latMax, lonMin, lonMax, d => d.v);
+    var F = 3, up = upsampleGrid(g.vals, g.nx, g.ny, F), nearUp = upsampleGrid(g.near, g.nx, g.ny, F).vals;
+    var mx = up.mx, my = up.my;
+    var vals = Array.from(up.vals, (v, i) => nearUp[i] > g.maxNear ? NODATA : Math.min(lim[1], Math.max(lim[0], v)));   // blank far from any station
+    var toLL = (gx, gy) => [latMax - (gy / (my - 1)) * (latMax - latMin), lonMin + (gx / (mx - 1)) * (lonMax - lonMin)];
+    var far = (gx, gy) => { var c = Math.min(mx - 1, Math.max(0, Math.round(gx))), r = Math.min(my - 1, Math.max(0, Math.round(gy))); return nearUp[r * mx + c] > g.maxNear * 0.97; };
+    var onEdge = ([x, y]) => x <= 0.5 || y <= 0.5 || x >= mx - 1.5 || y >= my - 1.5;
 
-    // only draw within about 100 km of a station
-    var mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (256 * Math.pow(2, map.getZoom()));
-    var R = 100000 / mpp;
-    var cw = Math.ceil(pw / 2), ch = Math.ceil(ph / 2);
-    var cv = document.createElement('canvas');
-    cv.width = cw; cv.height = ch;
-    var ctx = cv.getContext('2d');
-    if (!ctx) return;
-    var img = ctx.createImageData(cw, ch), data = img.data, step = STEPS[mapEl];
-    var band = new Array(cw * ch), mask = new Array(cw * ch), colors = {};
+    var lo = Infinity, hi = -Infinity, thr = [];                // fixed interval over the analysed range
+    for (var v of vals) if (v !== NODATA) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    for (var k = Math.floor(lo / step); k * step <= hi; k++) thr.push(+(k * step).toFixed(6));
+    if (!thr.length) { hide(); return; }
+    var colorAt = t => el.bins ? binColor(el.bins, t) : rampColor(el.stops, t + step / 2);   // same legend colours as the markers
+    var contours = d3.contours().size([mx, my]).thresholds(thr)(vals);
 
-    function bil(arr, u, v) {
-      var ix = Math.min(GX - 1, Math.floor(u)), iy = Math.min(GY - 1, Math.floor(v)), fx = u - ix, fy = v - iy, i0 = iy * (GX + 1) + ix;
-      return (arr[i0] * (1 - fx) + arr[i0 + 1] * fx) * (1 - fy) + (arr[i0 + GX + 1] * (1 - fx) + arr[i0 + GX + 2] * fx) * fy;
+    var under = { pane: 'contourIso', renderer: isoRenderer, color: '#ffffff', weight: 5.5, opacity: 0.8, interactive: false, lineCap: 'round', lineJoin: 'round' };
+    var style = { pane: 'contourIso', renderer: isoRenderer, color: ISO_COL, weight: 2, opacity: 0.85, interactive: false, lineCap: 'round', lineJoin: 'round' };
+    var labelGap = map.getSize().x < 700 ? 160 : 240, lines = [];
+    for (var c of contours) {                                   // fill first, lowest level underneath
+      if (!c.coordinates.length) continue;
+      if (contourMode === 2) L.polygon(c.coordinates.map(poly => poly.map(r => r.map(([x, y]) => toLL(x, y)))),
+        { pane: 'contourFill', renderer: fillRenderer, interactive: false, stroke: false, fillColor: colorAt(c.value), fillOpacity: 1 }).addTo(contourLayer);
+      c.coordinates.forEach(poly => poly.forEach(ring => {      // lines are cut at the grid edge and far from stations
+        var pieces = [], part = [];
+        ring.forEach(pt => { if (onEdge(pt) || far(pt[0], pt[1])) { if (part.length > 1) pieces.push(part); part = []; } else part.push(pt); });
+        if (part.length > 1) pieces.push(part);
+        if (pieces.length === 1 && pieces[0].length === ring.length) pieces[0].push(ring[0]);
+        pieces.forEach(pc => lines.push({ value: c.value, ll: pc.map(([x, y]) => toLL(x, y)) }));
+      }));
     }
-    function rgbOf(q) {
-      if (!colors[q]) {
-        var c = el.bins ? binColor(el.bins, q * step) : rampColor(el.stops, (q + 0.5) * step);
-        colors[q] = c.charAt(0) === '#' ? hexToRgb(c) : c.match(/\d+/g).map(Number);
-      }
-      return colors[q];
-    }
-    var i, j, idx, q, m, c;
-    for (j = 0; j < ch; j++) {
-      for (i = 0; i < cw; i++) {
-        idx = j * cw + i;
-        var u = (i + 0.5) / cw * GX, v = (j + 0.5) / ch * GY;
-        q = Math.floor(bil(val, u, v) / step);
-        m = Math.max(0, Math.min(1, (1.3 * R - bil(dmin, u, v)) / (0.3 * R)));
-        band[idx] = q; mask[idx] = m;
-        if (m <= 0 || contourMode !== 2) continue;          // fill colours only in the filled mode
-        c = rgbOf(q);
-        data[idx * 4] = c[0]; data[idx * 4 + 1] = c[1]; data[idx * 4 + 2] = c[2]; data[idx * 4 + 3] = Math.round(150 * m);
-      }
-    }
-    // contour lines where the band changes
-    for (j = 0; j < ch - 1; j++) {
-      for (i = 0; i < cw - 1; i++) {
-        idx = j * cw + i;
-        if (mask[idx] > 0 && (band[idx] !== band[idx + 1] || band[idx] !== band[idx + cw])) {
-          data[idx * 4] = 30; data[idx * 4 + 1] = 30; data[idx * 4 + 2] = 30; data[idx * 4 + 3] = Math.round(190 * mask[idx]);
+    for (var { value, ll } of lines) {
+      L.polyline(ll, under).addTo(contourLayer); L.polyline(ll, style).addTo(contourLayer);
+      var acc = labelGap * 0.5, prev = null;                    // a label every ~240 px along the line
+      for (var pt of ll) {
+        var sp = map.project(pt);
+        if (prev) acc += Math.hypot(sp.x - prev.x, sp.y - prev.y);
+        prev = sp;
+        if (acc >= labelGap) {
+          acc = 0;
+          L.marker(pt, { pane: 'contourIso', interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: null, iconAnchor: [11, 8],
+            html: '<div style="display:inline-block;font:bold 11px Arial,sans-serif;color:#fff;background:' + ISO_COL + ';border:1px solid #fff;border-radius:3px;padding:0 3px;line-height:14px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.35);">' + (+value.toFixed(1)) + '</div>' }) }).addTo(contourLayer);
         }
       }
     }
-    ctx.putImageData(img, 0, 0);
-
-    var bounds = L.latLngBounds(map.containerPointToLatLng([ox, oy]), map.containerPointToLatLng([ox + pw, oy + ph]));
-    var url = cv.toDataURL();
-    if (!contourLayer) contourLayer = L.imageOverlay(url, bounds, { interactive: false });
-    else { contourLayer.setUrl(url); contourLayer.setBounds(bounds); }
     if (!map.hasLayer(contourLayer)) contourLayer.addTo(map);
   }
 
